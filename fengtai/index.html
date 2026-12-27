@@ -1722,7 +1722,12 @@ const ESTATE_DEFS=[['nobles','士绅','贵族与士大夫'],['merchants','商贾
 const NODE_DEFS=[
  {name:'中原',prov:'开封'},{name:'江南',prov:'杭州'},{name:'巴蜀',prov:'成都'},{name:'岭南',prov:'广州'},
  {name:'西域',prov:'撒马尔罕'},{name:'天竺',prov:'德里'},{name:'波斯',prov:'巴格达'},
- {name:'地中海',xy:[2200,470]},{name:'西欧',prov:'巴黎'},{name:'罗斯',prov:'基辅'}
+ {name:'地中海',xy:[2200,470]},{name:'西欧',prov:'巴黎'},{name:'罗斯',prov:'基辅'},
+ {name:'日本',xy:[3380,520]},{name:'朝鲜',xy:[3220,500]},{name:'东南亚',xy:[3050,880]},
+ {name:'印度洋',xy:[2620,920]},{name:'东非',xy:[2280,1080]},{name:'西非',xy:[1780,920]},
+ {name:'北非',xy:[2050,640]},{name:'北欧',xy:[2080,240]},{name:'草原',xy:[2500,330]},
+ {name:'中亚',xy:[2780,400]},{name:'北美东岸',xy:[650,470]},{name:'加勒比',xy:[520,730]},
+ {name:'南美',xy:[720,1180]},{name:'大洋洲',xy:[3420,1380]},{name:'西伯利亚',xy:[3050,200]}
 ];
 const tradeNode=new Int16Array(N);
 let nodeTotal=[];
@@ -4386,8 +4391,8 @@ function colonize(p){
   toast(`殖民队启程前往 ${P[p][0]}，预计 8 个月抵达`);computeLB();rebuildMap();refresh();draw();
 }
 /* ---------- 贸易流向与引导 ---------- */
-const NODE_DOWN={2:0,4:0,5:4,6:5,9:6,0:1,7:8};
-const NODE_TOPO=[2,9,6,5,4,7,0,1,8,3];
+const NODE_DOWN={2:0,4:0,5:4,6:5,9:6,0:1,7:8,10:11,11:0,12:3,13:5,14:13,15:7,16:7,17:8,18:9,19:4,20:8,21:20,22:21,23:12,24:18};
+const NODE_TOPO=[24,23,10,11,12,14,15,16,17,18,19,2,9,6,13,5,4,7,0,21,22,20,1,8,3];
 function computeTradeFlow(){
   const L=NODE_DEFS.length,local=new Float64Array(L),ownLocal=new Float64Array(L);
   for(let p=0;p<N;p++){
@@ -37632,6 +37637,130 @@ function plannerMonthly(){
 const _csOrigMonthlyAll4=monthlyAllCountries;
 monthlyAllCountries=function(){const r=_csOrigMonthlyAll4.apply(this,arguments);try{plannerMonthly();}catch(e){console.error('plannerMonthly',e);}return r;};
 window.__aiPersonality=aiPersonality;window.__powerScore=powerScore;window.__planFor=planFor;
+
+
+/* ================= 贸易流 (§14 EU4式) =================
+   24 节点有向商路图(NODE_DOWN), 节点价值=本地+上游流入, 沿途增值5%;
+   各国按贸易力量份额收取, 非终点节点只收一半、其余顺流而下;
+   终点节点(江南/岭南/西欧)全额收取。AI 收入进 CountryState 账本,
+   玩家保留原商人收取界面公式(避免双算), 份额口径一致。 */
+let tradeNodeState=[];
+function monthlyTrade(){
+  const L=NODE_DEFS.length;
+  const local=new Float64Array(L),power={};
+  for(let p=0;p<N;p++){
+    if(!P[p]||P[p][1]||owner[p]<0||tradeNode[p]<0)continue;
+    const gi=GOOD[good[p]]||GOOD[0];
+    let v=dev(p)*gi[1]*0.05;
+    if(bM[p])v*=1.3;
+    if(controller[p]!==owner[p])v*=0.55;
+    local[tradeNode[p]]+=v;
+    const s=owner[p];
+    if(!power[s])power[s]=new Float64Array(L);
+    power[s][tradeNode[p]]+=v;
+  }
+  const flow=local.slice(),income={};
+  tradeNodeState=[];
+  for(const j of NODE_TOPO){
+    const dn=NODE_DOWN[j];
+    const terminal=dn==null;
+    const collectRate=terminal?1:0.5;
+    let totPow=0;for(const sk in power)totPow+=power[sk][j];
+    if(totPow>0&&flow[j]>0){
+      for(const sk in power){
+        const share=power[sk][j]/totPow;
+        if(share<=0)continue;
+        income[sk]=(income[sk]||0)+flow[j]*collectRate*share*0.6;
+      }
+    }
+    tradeNodeState[j]={name:NODE_DEFS[j].name,local:local[j],flow:flow[j],down:terminal?-1:dn};
+    if(!terminal)flow[dn]+=flow[j]*(1-collectRate)*1.05;
+  }
+  for(const sk in income){
+    const s=+sk;
+    if(s===player||!alive[s])continue;
+    const c=countries[s];if(!c)continue;
+    c.res.treasury+=income[sk];
+    if(c.ledger.lastMonth)c.ledger.lastMonth.trade=income[sk];
+  }
+  return {nodes:tradeNodeState,income};
+}
+const _csOrigMonthlyAll5=monthlyAllCountries;
+monthlyAllCountries=function(){const r=_csOrigMonthlyAll5.apply(this,arguments);try{monthlyTrade();}catch(e){console.error('monthlyTrade',e);}return r;};
+window.__monthlyTrade=monthlyTrade;window.__tradeNodeState=function(){return tradeNodeState;};
+
+
+/* ================= 朝廷 AI (§15 人物模式) =================
+   人物模式下本国由朝廷 AI 决策: 君主性格 + 派系朝议打分,
+   状态与行动接口与统一核心共用; 决策结果以邸报呈现(v6LogAdd/朝廷日志),
+   国家事件仍不弹给人物玩家。篡位切君主模式后自动停用(isCharModeNow)。 */
+let courtState=null;
+const courtLog=[];
+function courtInit(){
+  if(courtState&&courtState.country===player)return courtState;
+  const rulerName=(typeof ruler!=='undefined'&&ruler&&ruler.name)||S[player]||'君主';
+  const h1=_hashStr(rulerName+'court'),h2=_hashStr(rulerName+'faction');
+  const types=['进取','守成','昏聩','猜忌'];
+  courtState={country:player,ruler:rulerName,type:types[Math.floor(h1*4)%4],
+    factions:{主战:20+h2*30,主和:20+_hashStr(rulerName+'he')*30,清流:15+_hashStr(rulerName+'qing')*25,勋贵:15+_hashStr(rulerName+'xun')*25},
+    advise:{}};
+  return courtState;
+}
+function courtDibao(text){
+  courtLog.unshift({year,month,text});
+  if(courtLog.length>60)courtLog.pop();
+  if(typeof v6LogAdd==='function')v6LogAdd('【邸报】'+text);
+}
+function courtAdvise(kind){
+  const cs=courtInit();
+  cs.advise[kind]=(cs.advise[kind]||0)+1;
+  courtDibao(`你进言「${kind}」，朝议权重已受影响`);
+  return cs.advise[kind];
+}
+function courtMonthly(force){
+  if(!force&&!isCharModeNow())return null;
+  if(player<0||!alive[player])return null;
+  const cs=courtInit();
+  // 派系消长
+  for(const k in cs.factions)cs.factions[k]=Math.max(5,Math.min(80,cs.factions[k]+(_hashStr(k+year+month)-0.5)*2));
+  if(month%3!==0&&!force)return cs;
+  // 朝议打分: 君主性格 + 派系 + 玩家进言
+  const infl=(window.__V15&&typeof window.__V15.influence==='number')?window.__V15.influence:0;
+  const adv=k=>(cs.advise[k]||0)*(5+infl/10);
+  const scores={
+    war:cs.factions.主战+(cs.type==='进取'?30:cs.type==='守成'?-20:0)+adv('主战'),
+    peace:cs.factions.主和+(cs.type==='守成'?25:0)+adv('主和'),
+    build:cs.factions.清流+(cs.type==='守成'?20:cs.type==='昏聩'?-15:0)+adv('建设'),
+    ally:cs.factions.勋贵+adv('结盟')};
+  const decision=Object.keys(scores).sort((a,b)=>scores[b]-scores[a])[0];
+  cs.advise={};
+  if(decision==='build'&&st.treasury>80){
+    const provs=provincesOf(player).filter(p=>!bM[p]);
+    if(provs.length){const p=provs.sort((a,b)=>dev(b)-dev(a))[0];bM[p]=1;st.treasury-=60;
+      courtDibao(`朝廷拨款在 ${P[p][0]} 兴建市集（${cs.type}之君纳清流之议）`);}
+  }else if(decision==='ally'){
+    const cand=[..._neighborsOf(player)].filter(nb=>!allies[player].has(nb)&&!wars.has(nb)&&opinion(player,nb)>0)
+      .sort((a,b)=>powerScore(b)-powerScore(a))[0];
+    if(cand!=null){allies[player].add(cand);allies[cand].add(player);addOpinion(player,cand,15);
+      courtDibao(`朝廷遣使与 ${S[cand]} 缔结同盟`);}
+  }else if(decision==='war'&&!wars.size){
+    const my=powerScore(player);
+    const weak=[..._neighborsOf(player)].filter(nb=>!allies[player].has(nb)&&powerScore(nb)<my*0.6&&opinion(player,nb)<20)
+      .sort((a,b)=>powerScore(a)-powerScore(b))[0];
+    if(weak!=null){wars.add(weak);spawnAiArmy(weak);addOpinion(player,weak,-60);
+      courtDibao(`朝廷主战派占上风，向 ${S[weak]} 宣战`);}
+  }else if(decision==='peace'&&wars.size){
+    const f=[...wars][0];
+    if(typeof warScore==='function'&&warScore(f)<30){wars.delete(f);setTruce(f,36);
+      for(let p=0;p<N;p++){if(owner[p]===f&&controller[p]===player)controller[p]=f;if(owner[p]===player&&controller[p]===f)controller[p]=player;}
+      courtDibao(`朝廷主和派促成与 ${S[f]} 停战`);}
+  }
+  return cs;
+}
+const _csOrigMonthlyAll6=monthlyAllCountries;
+monthlyAllCountries=function(){const r=_csOrigMonthlyAll6.apply(this,arguments);try{courtMonthly(false);}catch(e){console.error('courtMonthly',e);}return r;};
+window.__courtMonthly=courtMonthly;window.__courtAdvise=courtAdvise;
+window.__courtState=function(){return courtState;};window.__courtLog=courtLog;
 
 window.__countries=countries;window.__provincesOf=provincesOf;window.__ensureCountries=ensureCountries;
 
