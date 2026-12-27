@@ -2140,7 +2140,7 @@ function size(){
   document.body.classList.toggle('rot-90',r===-90);
   document.body.style.setProperty('--sw',innerWidth+'px');
   document.body.style.setProperty('--sh',innerHeight+'px');
-  dpr=Math.min(window.devicePixelRatio||1,3);
+  dpr=Math.min(window.devicePixelRatio||1,2);
   w=r?innerHeight:innerWidth;h=r?innerWidth:innerHeight;
   lastW=w;lastH=h;
   document.body.classList.toggle('landscape-ui',w>h);
@@ -6716,7 +6716,7 @@ function v6AiFlavorTick(){
       else if(govType[s]===4){}
       else if(govType[s]===1){aiTreas[s]=(aiTreas[s]||0)+1.2;}
       else if(govType[s]===3){}
-      if(Math.random()<0.3){aiTreas[s]=(aiTreas[s]||0)+4;v6LogAdd(`${S[s]} 完成国家使命/决策，获得发展`)}
+      if(Math.random()<0.15){aiTreas[s]=(aiTreas[s]||0)+4;v6LogAdd(`${S[s]} 完成国家使命/决策，获得发展`)}
     }
   }
   if(month===1&&year%4===0){
@@ -9784,13 +9784,13 @@ const V69=(function(){
     const casing=core+1.15,halo=casing+2.1;
     const haloA=(0.14+0.05*Math.min(1,k)).toFixed(3);
     // 海岸：浅滩柔光 → 冷灰外晕 → 米白衬边 → 墨芯（v1.6.21 加宽浅滩过渡带）
-    g.strokeStyle='rgba(232,245,240,.22)';g.lineWidth=(halo+6.5)/k;g.stroke(pCoast);
+    if(k>=0.55){g.strokeStyle='rgba(232,245,240,.22)';g.lineWidth=(halo+6.5)/k;g.stroke(pCoast);
     g.strokeStyle='rgba(214,238,234,.16)';g.lineWidth=(halo+3.2)/k;g.stroke(pCoast);
-    g.strokeStyle='rgba(20,32,40,'+haloA+')';g.lineWidth=halo/k;g.stroke(pCoast);
+    g.strokeStyle='rgba(20,32,40,'+haloA+')';g.lineWidth=halo/k;g.stroke(pCoast);}
     g.strokeStyle='rgba(248,244,228,.46)';g.lineWidth=casing/k;g.stroke(pCoast);
     g.strokeStyle='rgba(36,44,46,.90)';g.lineWidth=core/k;g.stroke(pCoast);
     // 国界
-    g.strokeStyle='rgba(24,16,10,'+haloA+')';g.lineWidth=halo/k;g.stroke(pCtry);
+    if(k>=0.55){g.strokeStyle='rgba(24,16,10,'+haloA+')';g.lineWidth=halo/k;g.stroke(pCtry);}
     g.strokeStyle='rgba(250,240,216,.40)';g.lineWidth=casing/k;g.stroke(pCtry);
     g.strokeStyle='rgba(30,21,14,.92)';g.lineWidth=core/k;g.stroke(pCtry);
     // v1.6.20 行省界线：行省制/划界编辑时，本国省与省之间描一道带米白衬边的深墨界（粗于地块线、细于国界）
@@ -20037,7 +20037,7 @@ function v15LifeTick(){
       else line=['耕作于野，岁有所收','经营小铺，薄有积蓄','读书应举，求取功名','习武强身，以待招募'][Math.floor(Math.random()*4)];
       line=(year||1066)+'年'+month+'月：'+line;
       if(!p.log)p.log=[];p.log.push(line);if(p.log.length>8)p.log.shift();
-      if(role==='official'&&Math.random()<0.3){p.wealth=+((p.wealth||0)+0.4).toFixed(1);}
+      if(role==='official'&&Math.random()<0.15){p.wealth=+((p.wealth||0)+0.4).toFixed(1);}
     }
   }
   // AI 国家君主病故：由在世长子/女继位；君主模式仍交由原有继承事件处理，人物模式下本国君主也自动继位
@@ -20786,7 +20786,7 @@ function v16StewardCourtTick(a){
       if(p&&p.alive!==false){
         if(Math.random()<0.5)o.loyalty=v15Clamp(o.loyalty+(Math.random()<0.55?1:-1),10,100);
         if(Math.random()<0.4)o.corrupt=v15Clamp((o.corrupt||0)+(Math.random()<0.5?1:-1),0,100);
-        if(Math.random()<0.3){
+        if(Math.random()<0.15){
           const act=['巡察州县，整肃吏治','督修水利，劝课农桑','校阅军伍，申明赏罚','出使邻邦，折冲樽俎','清理刑狱，平反冤案'][Math.floor(Math.random()*5)];
           v7Log('朝堂：'+o.name+' '+act);
         }
@@ -25357,7 +25357,7 @@ function v20AiMonthly(){
   const cand=[];for(let s=0;s<NS;s++)if(s!==player&&alive[s]&&v20Dev(s)>=20)cand.push(s);
   if(cand.length){const t=cand[Math.floor(Math.random()*cand.length)];aiTreas[t]=Math.max(0,(aiTreas[t]||0)-3);v20AddLog(`${S[t]} 爆发灾荒与内乱，国力受挫`);}
  }
- if(Math.random()<0.3){for(let s=0;s<NS;s++)if(s!==player&&alive[s])aiTreas[s]=Math.min(9999,(aiTreas[s]||0)+0.03);}
+ if(Math.random()<0.15){for(let s=0;s<NS;s++)if(s!==player&&alive[s])aiTreas[s]=Math.min(9999,(aiTreas[s]||0)+0.03);}
 }
 
 /* ---------- 月度循环 ---------- */
@@ -28261,7 +28261,7 @@ function v28Text(){
     L.push('['+v28Stamp(e.ts)+'] ['+(V28_LABEL[e.k]||e.k)+'] '+e.m+(e.d?' | '+e.d:''));
   }
   L.push('');
-  L.push('======== 日志结束：把以上内容复制或下载发给作者 ========');
+  L.push('======== 日志结束：把以上内容复制或下载，发到玩家 QQ 群 620571887 给作者 ========');
   return L.join('\n');
 }
 function v28FallbackCopy(txt,done){
@@ -28333,7 +28333,7 @@ function v28FatalOverlay(msg){
       if(/LarkWebViewJavaScriptBridge/.test(msg))return;
       const det=(e&&e.filename?e.filename+':'+(e.lineno||0)+':'+(e.colno||0):'')+' '+((e.error&&e.error.stack)||'');
       v28Add('err',msg,det.trim());
-      if(Date.now()-V28.lastErrToast>8000){V28.lastErrToast=Date.now();try{toast('程序发生异常，已记录；可在「设置 → 问题日志」复制日志发给作者');}catch(x){}}
+      if(Date.now()-V28.lastErrToast>8000){V28.lastErrToast=Date.now();try{toast('程序发生异常，已记录；可在「设置 → 问题日志」复制日志发到 QQ 群 620571887');}catch(x){}}
       if(Date.now()-V28.bootAt<2500&&!document.querySelector('canvas')){try{v28FatalOverlay(msg);}catch(x){}}
     }catch(x){}
   },true);
@@ -37317,6 +37317,7 @@ function monthlyCountry(c){
   if(c.res.corruption>0)inc*=(1-c.res.corruption/200);
   if(typeof ideaMod==='function'){inc*=(1+ideaMod(s,'inc'));mpg*=(1+ideaMod(s,'mp'));}
   if(typeof reformMod==='function'){inc*=(1+reformMod(s,'inc'));mpg*=(1+reformMod(s,'mp'));}
+  if(typeof buildingMod==='function'){inc*=(1+buildingMod(s,'inc'));mpg*=(1+buildingMod(s,'mp'));}
   if(typeof estateMod==='function'){inc*=(1+estateMod(s,'inc'));mpg*=(1+estateMod(s,'mp'));}
   const ai=aiArmy[s];
   let upk=0;for(const ar of armies)if(ar.owner===s&&ar.size>0)upk+=ar.size/1000*.1+(ar.eng||0)/1000*.2;
@@ -37991,7 +37992,7 @@ function diplomacyExtraMonthly(){
       for(const nb of _neighborsOf(a)){
         if(nb===player||!alive[nb]||provCount(nb)>8||guaranteeSet.has(a+'>'+nb))continue;
         let maxThreat=0;for(let t=0;t<NS;t++)if(t!==a&&t!==nb)maxThreat=Math.max(maxThreat,threat[t*NS+nb]||0);
-        if(maxThreat>=45&&opinion(a,nb)>-20&&Math.random()<0.3){
+        if(maxThreat>=45&&opinion(a,nb)>-20&&Math.random()<0.15){
           guaranteeSet.add(a+'>'+nb);addOpinion(a,nb,10);
           v6LogAdd(`${S[a]} 保证 ${S[nb]} 独立`);
           break;
@@ -38654,7 +38655,7 @@ function estateMonthly(){
     // AI 授予特权安抚最低忠诚阶层
     if(month%12===0){
       const worst=['nobles','merchants','clergy'].sort((a,b)=>e[a].loy-e[b].loy)[0];
-      if(e[worst].loy<35&&c.res.treasury>100){
+      if(e[worst].loy<35&&c.res.treasury>0){
         c.res.treasury-=60;e[worst].loy+=18;e[worst].inf+=5;
       }
     }
@@ -38894,6 +38895,517 @@ window.__reformStats=function(){
   for(let s2=0;s2<NS;s2++)if(alive[s2]&&govReform[s2]){tiers+=govReform[s2].tier;ranks[govReform[s2].rank]++;}
   return {done:reformsDone,tiers,ranks};
 };
+
+
+/* ================= 动态事件链 (第二轮评估) =================
+   条件触发多阶段事件链, 玩家抉择分支, AI按性格自动走; 框架可挂剧本专属链 */
+const EVENT_CHAINS=[
+ {id:'succession',name:'继承之争',cond:function(s2,c){return c&&c.res.legitimacy<45;},
+  stages:[
+   {title:'储位未定',text:'君主年迈而储位未定，朝野各拥其主，人心浮动。',
+    choices:[{t:'立嫡长子',desc:'正统+10，贵族不满',fx:{legitimacy:10,stability:-1}},
+             {t:'立贤能者',desc:'稳定+1，正统-5',fx:{stability:1,legitimacy:-5}}]},
+   {title:'诸王入朝',text:'藩王奉诏入朝，兵马随行，京师戒严。',
+    choices:[{t:'削藩收权',desc:'国库+100，稳定-1',fx:{treasury:100,stability:-1}},
+             {t:'厚赏安抚',desc:'国库-80，稳定+1',fx:{treasury:-80,stability:1}}]},
+   {title:'新君即位',text:'尘埃落定，新君登基，大赦天下。',
+    choices:[{t:'与民更始',desc:'稳定+1，威望+5',fx:{stability:1,prestige:5}}]}
+  ]},
+ {id:'fiscal',name:'财政改革',cond:function(s2,c){return c&&c.res.treasury<0;},
+  stages:[
+   {title:'国库空虚',text:'府库告罄，百官俸禄无着，朝议纷纷。',
+    choices:[{t:'加征商税',desc:'国库+150，商贾不满',fx:{treasury:150}},
+             {t:'裁撤冗员',desc:'国库+80，稳定-1',fx:{treasury:80,stability:-1}}]},
+   {title:'盐铁之议',text:'盐铁专营之议再起，利弊相权。',
+    choices:[{t:'实行专营',desc:'国库+200，腐败+3',fx:{treasury:200,corruption:3}},
+             {t:'与民争利不可',desc:'威望+5',fx:{prestige:5}}]}
+  ]},
+ {id:'frontier',name:'边疆拓殖',cond:function(s2,c){return provincesOf(s2).length>=25;},
+  stages:[
+   {title:'边民请垦',text:'边地流民请垦荒田，官府议置屯田。',
+    choices:[{t:'置屯田',desc:'人力+2000，国库-50',fx:{manpower:2000,treasury:-50}},
+             {t:'听民自便',desc:'稳定+1',fx:{stability:1}}]},
+   {title:'屯田大熟',text:'边屯丰收，仓廪充实，边军无饥。',
+    choices:[{t:'扩编边军',desc:'人力+3000',fx:{manpower:3000}},
+             {t:'轻徭薄赋',desc:'稳定+1，威望+3',fx:{stability:1,prestige:3}}]}
+  ]},
+ {id:'tradeboom',name:'商路繁荣',cond:function(s2,c){return c&&c.res.treasury>800;},
+  stages:[
+   {title:'海商云集',text:'港口帆樯林立，番商请设市舶司。',
+    choices:[{t:'设市舶司',desc:'国库+150',fx:{treasury:150}},
+             {t:'限制海贸',desc:'稳定+1',fx:{stability:1}}]},
+   {title:'商贾请愿',text:'富商联名请减关税，愿捐资修路。',
+    choices:[{t:'减税换捐',desc:'国库+100，威望+3',fx:{treasury:100,prestige:3}},
+             {t:'维持旧制',desc:'国库+50',fx:{treasury:50}}]}
+  ]}
+];
+const chainState=new Map(); // s*10+chainIdx -> stage
+let chainsFired=0,chainsDone=0;
+function applyFx(s2,fx){
+  const c=countries[s2];if(!c)return;
+  for(const k in fx){
+    if(k==='stability')c.res.stability=Math.max(-3,Math.min(3,c.res.stability+fx[k]));
+    else if(c.res[k]!==undefined)c.res[k]+=fx[k];
+  }
+  if(s2===player){st.treasury=c.res.treasury;}
+}
+function chainMonthly(){
+  if((typeof month!=='undefined'?month:0)%3!==0)return;
+  for(let s2=0;s2<NS;s2++){
+    if(!alive[s2])continue;
+    const c=countries[s2];if(!c)continue;
+    for(let ci=0;ci<EVENT_CHAINS.length;ci++){
+      const chain=EVENT_CHAINS[ci];
+      const key=s2*10+ci;
+      const stage=chainState.get(key);
+      if(stage===undefined){
+        if(chain.cond(s2,c)&&Math.random()<0.08){
+          chainState.set(key,0);chainsFired++;
+          fireChainStage(s2,chain,0,key);
+        }
+      }
+    }
+  }
+  // 推进进行中的链
+  for(const [key,stage] of [...chainState]){
+    const s2=Math.floor(key/10),ci=key%10;
+    const chain=EVENT_CHAINS[ci];
+    if(!alive[s2]){chainState.delete(key);continue;}
+    if(stage>0&&Math.random()<0.15){
+      if(stage>=chain.stages.length){chainState.delete(key);chainsDone++;}
+      else fireChainStage(s2,chain,stage,key);
+    }
+  }
+}
+function fireChainStage(s2,chain,stage,key){
+  const stg=chain.stages[stage];
+  if(s2===player&&typeof fireEvent==='function'){
+    fireEvent({title:chain.name+'·'+stg.title,stamp:'事',text:stg.text,
+      context:['事件链 '+(stage+1)+'/'+chain.stages.length],
+      choices:stg.choices.map(ch=>({t:ch.t,desc:ch.desc,fn:function(){applyFx(s2,ch.fx);chainState.set(key,stage+1);}}))});
+  }else{
+    const pers=typeof aiPersonality==='function'?aiPersonality(s2):{aggression:0.5};
+    const pick=stg.choices[pers.aggression>0.6?0:stg.choices.length-1];
+    applyFx(s2,pick.fx);
+    chainState.set(key,stage+1);
+    v6LogAdd(`${S[s2]}「${chain.name}」：${pick.t}`);
+  }
+}
+const _csOrigMonthlyAll21=monthlyAllCountries;
+monthlyAllCountries=function(){const r=_csOrigMonthlyAll21.apply(this,arguments);try{chainMonthly();}catch(e){console.error('chainMonthly',e);}return r;};
+window.__chainStats=function(){return {fired:chainsFired,done:chainsDone,active:chainState.size};};
+
+
+/* ================= 间谍系统 (第二轮评估) =================
+   间谍网渗透邻国 -> 伪造宣称/煽动叛乱/窃取科技; 反间谍侦破记仇 */
+const spyNet=new Map(); // a*NS+b -> 渗透度0-100
+let spyOps=0,spyCaught=0;
+function spyMonthly(){
+  if((typeof month!=='undefined'?month:0)%2!==0)return;
+  for(let s2=0;s2<NS;s2++){
+    if(!alive[s2]||s2===player)continue;
+    const c=countries[s2];if(!c||c.res.treasury<100)continue;
+    const pers=typeof aiPersonality==='function'?aiPersonality(s2):{aggression:0.5,caution:0.5};
+    if(pers.aggression<0.45&&pers.caution<0.6)continue;
+    // 选邻国目标: 关系最差的邻居
+    const neigh=new Set();
+    for(let o=0;o<NS;o++)if(o!==s2&&alive[o])neigh.add(o);
+    let target=-1,worst=999;
+    for(const o of neigh){const op=typeof opinion==='function'?opinion(s2,o):0;if(op<worst){worst=op;target=o;}}
+    if(target<0)continue;
+    const key=s2*NS+target;
+    const cur=(spyNet.get(key)||0)+4+pers.caution*4;
+    spyNet.set(key,cur);
+    c.res.treasury-=3;
+    // 反间谍侦破
+    if(Math.random()<0.02+cur*0.0006){
+      spyCaught++;spyNet.set(key,0);
+      if(typeof recordHistory==='function')recordHistory(target,s2,'间谍败露',-40);
+      v6LogAdd(`${S[target]} 破获 ${S[s2]} 间谍网`);
+      if(target===player&&typeof fireEvent==='function'){
+        fireEvent({title:'间谍败露',stamp:'谍',text:`${S[s2]} 的细作在我境被擒，供出其主使。`,
+          context:['外交事件'],choices:[{t:'严词谴责',desc:'关系-40',fn:function(){}},
+          {t:'将计就计',desc:'威望+3',fn:function(){if(countries[player])countries[player].res.prestige+=3;}}]});
+      }
+      continue;
+    }
+    if(cur>=60){
+      spyNet.set(key,cur-60);spyOps++;
+      const tc=countries[target];
+      const roll=Math.random();
+      if(roll<0.4){
+        // 煽动叛乱: 目标稳定受损
+        if(tc)tc.res.stability=Math.max(-3,tc.res.stability-1);
+        v6LogAdd(`${S[s2]} 细作在 ${S[target]} 煽动民变`);
+      }else if(roll<0.7){
+        // 窃取科技: 三点转移
+        if(tc&&c){const amt=Math.min(30,Math.max(0,tc.res.dipPoints||0));if(tc.res.dipPoints!==undefined)tc.res.dipPoints-=amt;if(c.res.dipPoints!==undefined)c.res.dipPoints+=amt;}
+        v6LogAdd(`${S[s2]} 窃得 ${S[target]} 典籍舆图`);
+      }else{
+        // 伪造宣称: 核心化一省边境
+        const tp=provincesOf(target);
+        if(tp.length){coreOwner[tp[Math.floor(Math.random()*tp.length)]]=s2;}
+        v6LogAdd(`${S[s2]} 伪造文书，声称 ${S[target]} 边地为故土`);
+      }
+    }
+  }
+}
+const _csOrigMonthlyAll22=monthlyAllCountries;
+monthlyAllCountries=function(){const r=_csOrigMonthlyAll22.apply(this,arguments);try{spyMonthly();}catch(e){console.error('spyMonthly',e);}return r;};
+window.__spyStats=function(){return {ops:spyOps,caught:spyCaught,nets:spyNet.size};};
+
+
+/* ================= 省份经济建筑 (第三轮评估) =================
+   AI建筑链(工坊/港口/兵营/要塞) + 商品价格波动 + 禁运经济战 */
+const provBuildings=new Map(); // p -> Set
+const BUILDINGS=[
+ {id:'workshop',name:'工坊',cost:80,inc:0.15,cond:function(p){return true;}},
+ {id:'port',name:'港口',cost:100,inc:0.2,cond:function(p){return !!coastal[p];}},
+ {id:'barracks',name:'兵营',cost:80,mp:0.2,cond:function(p){return true;}},
+ {id:'fort',name:'要塞',cost:120,inc:0,cond:function(p){return true;}},
+ {id:'market',name:'市集',cost:60,inc:0.1,cond:function(p){return dev(p)>=5;}}
+];
+let buildingsBuilt=0,embargoes=0;
+const goodsPrice=new Float64Array(12).fill(1);
+function buildingMod(s2,key){
+  let v=0,n=0;
+  for(const p of provincesOf(s2)){
+    const set=provBuildings.get(p);if(!set)continue;
+    n++;
+    for(const b of BUILDINGS)if(set.has(b.id))v+=b[key]||0;
+  }
+  const total=provincesOf(s2).length||1;
+  return v/Math.max(4,total)*2; // 稀释到国家层面
+}
+window.__buildingMod=buildingMod;
+function econMonthly(){
+  // 商品价格随机游走
+  for(let i=0;i<12;i++){
+    goodsPrice[i]=Math.max(0.6,Math.min(1.8,goodsPrice[i]*(0.98+Math.random()*0.04)));
+  }
+  if((typeof month!=='undefined'?month:0)%3!==0)return;
+  for(let s2=0;s2<NS;s2++){
+    if(!alive[s2]||s2===player)continue;
+    const c=countries[s2];if(!c||c.res.treasury<90)continue;
+    const provs=provincesOf(s2).slice().sort((a,b)=>dev(b)-dev(a));
+    let built=false;
+    for(const p of provs.slice(0,8)){
+      if(built)break;
+      let set=provBuildings.get(p);
+      if(!set){set=new Set();provBuildings.set(p,set);}
+      if(set.size>=3)continue;
+      for(const b of BUILDINGS){
+        if(!set.has(b.id)&&b.cond(p)&&c.res.treasury>b.cost+20){
+          set.add(b.id);c.res.treasury-=b.cost;buildingsBuilt++;built=true;
+          break;
+        }
+      }
+    }
+    // 禁运经济战: 关系极差且贸易性格强
+    const pers=typeof aiPersonality==='function'?aiPersonality(s2):{trade:0.5};
+    if(pers.trade>0.65&&Math.random()<0.05){
+      let target=-1,worst=999;
+      for(let o=0;o<NS;o++){
+        if(o===s2||!alive[o])continue;
+        const op=typeof opinion==='function'?opinion(s2,o):0;
+        if(op<worst){worst=op;target=o;}
+      }
+      if(target>=0&&worst<-60&&countries[target]){
+        embargoes++;
+        const loss=Math.min(countries[target].res.treasury,30);
+        countries[target].res.treasury-=loss;
+        v6LogAdd(`${S[s2]} 对 ${S[target]} 实施贸易禁运`);
+        if(typeof recordHistory==='function')recordHistory(target,s2,'贸易禁运',-20);
+      }
+    }
+  }
+}
+const _csOrigMonthlyAll23=monthlyAllCountries;
+monthlyAllCountries=function(){const r=_csOrigMonthlyAll23.apply(this,arguments);try{econMonthly();}catch(e){console.error('econMonthly',e);}return r;};
+window.__econStats=function(){
+  let total=0;for(const set of provBuildings.values())total+=set.size;
+  return {built:buildingsBuilt,total,embargoes,priceRange:[Math.min(...goodsPrice).toFixed(2),Math.max(...goodsPrice).toFixed(2)]};
+};
+
+
+/* ================= AI战略智能 (第三轮评估) =================
+   威胁评估 -> 机会窗口 -> 联盟重组; 趁虚而入/避强击弱/抱团自保 */
+let aiOpportunist=0,aiRealign=0;
+function atWarCount(s2){
+  let n=0;for(const w of v6aiWars)if(w&&(w.a===s2||w.b===s2))n++;
+  return n;
+}
+function strategyMonthly(){
+  if((typeof month!=='undefined'?month:0)%6!==0)return;
+  const _pw=new Float64Array(NS);
+  for(let i=0;i<NS;i++)if(alive[i])_pw[i]=typeof powerScore==='function'?powerScore(i):provincesOf(i).length;
+  for(let s2=0;s2<NS;s2++){
+    if(!alive[s2]||s2===player)continue;
+    const c=countries[s2];if(!c)continue;
+    const myPower=_pw[s2];
+    // 威胁评估: 最强敌对邻国
+    let threat=-1,threatPower=0;
+    for(let o=0;o<NS;o++){
+      if(o===s2||!alive[o])continue;
+      if(!(allies[s2]&&allies[s2].has(o))){
+        const pw=_pw[o];
+        if(pw>threatPower){threatPower=pw;threat=o;}
+      }
+    }
+    // 联盟重组: 威胁远超自己 -> 找共同敌人结盟
+    if(threat>=0&&threatPower>myPower*1.4){
+      let best=-1,bestPower=0;
+      for(let o=0;o<NS;o++){
+        if(o===s2||o===threat||!alive[o]||o===player)continue;
+        if(allies[s2]&&allies[s2].has(o))continue;
+        if(!(allies[o]&&allies[o].has(threat))){
+          const pw=_pw[o];
+          if(pw>bestPower){bestPower=pw;best=o;}
+        }
+      }
+      if(best>=0&&allies[s2]&&allies[best]&&allies[s2].size<4&&allies[best].size<4&&Math.random()<0.15){
+        allies[s2].add(best);allies[best].add(s2);aiRealign++;
+        v6LogAdd(`${S[s2]} 与 ${S[best]} 结盟共抗 ${S[threat]}`);
+      }
+    }
+    // 机会窗口: 目标正陷多线战争/国库空虚/稳定崩 -> 趁虚宣战
+    const pers=typeof aiPersonality==='function'?aiPersonality(s2):{aggression:0.5};
+    if(pers.aggression>0.5&&atWarCount(s2)===0&&c.res.treasury>0&&Math.random()<0.15){
+      let target=-1,bestScore=0;
+      for(let o=0;o<NS;o++){
+        if(o===s2||!alive[o]||o===player)continue;
+        if(allies[s2]&&allies[s2].has(o))continue;
+        const oc=countries[o];if(!oc)continue;
+        const pw=_pw[o];
+        if(pw>myPower*0.9)continue; // 避强
+        let score=0;
+        score+=atWarCount(o)*30;                 // 多线作战
+        if(oc.res.treasury<0)score+=25;          // 财政崩
+        if(oc.res.stability<=-1)score+=20;       // 内乱
+        score+=(myPower-pw)*0.5;
+        if(score>bestScore){bestScore=score;target=o;}
+      }
+      if(target>=0&&bestScore>30&&v6aiWars.length<40){
+        aiOpportunist++;
+        v6aiWars.push({a:s2,b:target,months:0,score:0,goal:'conquest'});
+        v6LogAdd(`${S[s2]} 趁 ${S[target]} 内外交困，发兵进攻`);
+        if(typeof recordHistory==='function')recordHistory(target,s2,'趁火打劫',-35);
+      }
+    }
+  }
+}
+const _csOrigMonthlyAll24=monthlyAllCountries;
+monthlyAllCountries=function(){const r=_csOrigMonthlyAll24.apply(this,arguments);try{strategyMonthly();}catch(e){console.error('strategyMonthly',e);}return r;};
+window.__strategyStats=function(){return {opportunist:aiOpportunist,realign:aiRealign};};
+
+
+/* ================= 附庸深度 (第三轮评估) =================
+   类型分层(朝贡/藩属/殖民地) + 贡赋兵役 + 独立倾向 + 整合吞并 */
+const vassalType=new Map(); // vassal -> {type,liberty,months}
+let tributePaid=0,vassalRevolts=0,annexedVassals=0;
+function vassalMonthly(){
+  for(let v=0;v<NS;v++){
+    const overlord=v6aiVassalOf[v];
+    if(overlord<0||!alive[v]||!alive[overlord]){vassalType.delete(v);continue;}
+    let vt=vassalType.get(v);
+    if(!vt){
+      const pers=typeof aiPersonality==='function'?aiPersonality(overlord):{trade:0.5};
+      const type=pers.trade>0.65?'tributary':(provincesOf(v).length<=3?'colony':'vassal');
+      vt={type,liberty:20,months:0};
+      vassalType.set(v,vt);
+    }
+    vt.months++;
+    const vc=countries[v],oc=countries[overlord];
+    if(!vc||!oc)continue;
+    // 贡赋: 朝贡10% 藩属20% 殖民地30% 收入
+    const rate=vt.type==='tributary'?0.1:(vt.type==='colony'?0.3:0.2);
+    const inc=vc.ledger&&vc.ledger.lastMonth?Math.max(0,vc.ledger.lastMonth.income):2;
+    const trib=Math.min(vc.res.treasury,inc*rate);
+    if(trib>0){vc.res.treasury-=trib;oc.res.treasury+=trib;tributePaid+=trib;}
+    // 兵役: 藩属人力转移
+    if(vt.type==='vassal'&&vc.res.manpower>500){
+      const levy=Math.min(100,vc.res.manpower*0.02);
+      vc.res.manpower-=levy;oc.res.manpower+=levy;
+    }
+    // 独立倾向: 实力接近宗主/关系差/贡赋重 上升
+    const vPow=provincesOf(v).length,oPow=Math.max(1,provincesOf(overlord).length);
+    vt.liberty+= (vPow/oPow)*0.8 + rate*2 - 0.7;
+    vt.liberty=Math.max(0,Math.min(100,vt.liberty));
+    // 独立战争
+    if(vt.liberty>85&&Math.random()<0.05){
+      vassalRevolts++;
+      v6aiVassalOf[v]=-1;vassalType.delete(v);
+      v6aiWars.push({a:v,b:overlord,months:0,score:0,goal:'independence'});
+      v6LogAdd(`${S[v]} 脱离 ${S[overlord]}，举兵独立`);
+      if(overlord===player&&typeof fireEvent==='function'){
+        fireEvent({title:'藩属独立',stamp:'藩',text:`${S[v]} 撕毁盟约，举兵独立。`,
+          context:['外交事件'],choices:[{t:'发兵镇压',desc:'开战',fn:function(){}},
+          {t:'承认独立',desc:'威望-5',fn:function(){if(countries[player])countries[player].res.prestige-=5;}}]});
+      }
+      continue;
+    }
+    // 整合吞并: 长期忠诚藩属
+    if(vt.months>120&&vt.liberty<25&&vt.type!=='tributary'&&Math.random()<0.02){
+      annexedVassals++;
+      for(const p of provincesOf(v)){owner[p]=overlord;controller[p]=overlord;coreOwner[p]=overlord;}
+      v6aiVassalOf[v]=-1;vassalType.delete(v);
+      v6LogAdd(`${S[overlord]} 整合吞并藩属 ${S[v]}`);
+    }
+  }
+}
+const _csOrigMonthlyAll25=monthlyAllCountries;
+monthlyAllCountries=function(){const r=_csOrigMonthlyAll25.apply(this,arguments);try{vassalMonthly();}catch(e){console.error('vassalMonthly',e);}return r;};
+window.__vassalStats=function(){
+  const types={tributary:0,vassal:0,colony:0};
+  for(const vt of vassalType.values())types[vt.type]++;
+  return {types,tribute:Math.round(tributePaid),revolts:vassalRevolts,annexed:annexedVassals};
+};
+
+
+/* ================= 继承王朝 (第三轮评估) =================
+   统治者年龄寿命/摄政/无嗣危机/联姻宣称/继承战争 */
+const dynastyMap=new Map(); // s -> {age,heirAge,hasHeir}
+let successions=0,regencies=0,successionWars=0;
+function dynastyState(s2){
+  let d=dynastyMap.get(s2);
+  if(!d){d={age:25+Math.floor(Math.random()*25),heirAge:Math.floor(Math.random()*20),hasHeir:Math.random()<0.8};dynastyMap.set(s2,d);}
+  return d;
+}
+function dynastyMonthly(){
+  if((typeof month!=='undefined'?month:0)%12!==0)return;
+  for(let s2=0;s2<NS;s2++){
+    if(!alive[s2])continue;
+    const c=countries[s2];if(!c)continue;
+    const d=dynastyState(s2);
+    d.age++;if(d.hasHeir)d.heirAge++;
+    if(!d.hasHeir&&d.age<50&&Math.random()<0.15){d.hasHeir=true;d.heirAge=0;}
+    // 死亡概率随年龄
+    const deathP=d.age>70?0.25:(d.age>60?0.12:(d.age>50?0.05:0.008));
+    if(Math.random()<deathP){
+      successions++;
+      if(d.hasHeir&&d.heirAge>=16){
+        // 正常继承
+        c.res.legitimacy=Math.max(0,c.res.legitimacy-5);
+        v6LogAdd(`${S[s2]} 新君即位，年 ${d.heirAge}`);
+        d.age=d.heirAge;d.heirAge=0;d.hasHeir=false;
+      }else if(d.hasHeir){
+        // 摄政
+        regencies++;
+        c.res.stability=Math.max(-3,c.res.stability-1);
+        c.res.legitimacy=Math.max(0,c.res.legitimacy-15);
+        v6LogAdd(`${S[s2]} 幼主即位，太后摄政`);
+        if(s2===player&&typeof fireEvent==='function'){
+          fireEvent({title:'幼主摄政',stamp:'政',text:'先君崩逝，幼主年幼，太后临朝摄政。',
+            context:['王朝事件'],choices:[{t:'太后听政',desc:'稳定-1',fn:function(){}},
+            {t:'托孤重臣',desc:'正统-10',fn:function(){}}]});
+        }
+        d.age=d.heirAge;d.heirAge=0;d.hasHeir=false;
+      }else{
+        // 无嗣危机: 联姻国宣称 / 继承战争 / 旁支入继
+        c.res.stability=Math.max(-3,c.res.stability-2);
+        c.res.legitimacy=Math.max(0,c.res.legitimacy-25);
+        v6LogAdd(`${S[s2]} 君主无嗣而崩，继承危机`);
+        // 强邻借机宣称
+        let claimant=-1,best=0;
+        for(let o=0;o<NS;o++){
+          if(o===s2||!alive[o]||o===player)continue;
+          const pw=provincesOf(o).length;
+          if(pw>best&&pw>provincesOf(s2).length){best=pw;claimant=o;}
+        }
+        if(claimant>=0&&Math.random()<0.4){
+          successionWars++;
+          v6aiWars.push({a:claimant,b:s2,months:0,score:0,goal:'succession'});
+          v6LogAdd(`${S[claimant]} 以联姻为由宣称 ${S[s2]} 王位，发动继承战争`);
+        }
+        d.age=20+Math.floor(Math.random()*20);d.hasHeir=false;d.heirAge=0;
+      }
+    }
+  }
+}
+const _csOrigMonthlyAll26=monthlyAllCountries;
+monthlyAllCountries=function(){const r=_csOrigMonthlyAll26.apply(this,arguments);try{dynastyMonthly();}catch(e){console.error('dynastyMonthly',e);}return r;};
+window.__dynastyStats=function(){return {successions,regencies,successionWars};};
+
+
+/* ================= 卡顿/闪退主动提醒上传日志 ================= */
+(function(){
+  try{
+    if(typeof document==='undefined'||!document.addEventListener)return;
+    const QQ='620571887';
+    const LS_ALIVE='ftlg_session_alive',LS_PROMPT='ftlg_log_prompt_at',LS_MUTE='ftlg_log_prompt_mute';
+    let prompted=false,bootAt=Date.now();
+    function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+    function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+    function lsDel(k){try{localStorage.removeItem(k);}catch(e){}}
+    function muted(){const m=+lsGet(LS_MUTE)||0;return Date.now()<m;}
+    function cooldown(){const p=+lsGet(LS_PROMPT)||0;return Date.now()-p<86400000;}
+    function showPrompt(title,body){
+      if(prompted||muted()||cooldown())return;
+      if(!document.body||document.getElementById('ftlgLogPrompt'))return;
+      prompted=true;lsSet(LS_PROMPT,String(Date.now()));
+      try{if(window.__V28)window.__V28.log('sys','已弹窗提醒玩家上传日志：'+title);}catch(e){}
+      const d=document.createElement('div');d.id='ftlgLogPrompt';
+      d.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:999998;max-width:520px;margin:0 auto;background:#f8f1de;color:#3a2a16;border:1px solid #b08d4f;border-radius:10px;box-shadow:0 8px 30px rgba(40,25,5,.35);padding:14px 16px;font-family:Georgia,"Songti SC",serif';
+      d.innerHTML='<div style="font-size:16px;font-weight:bold;margin-bottom:6px">'+title+'</div>'+
+        '<div style="font-size:13px;line-height:1.6;margin-bottom:10px">'+body+'日志已自动记录，点「复制日志」或「下载日志」，发到玩家 QQ 群 <b>'+QQ+'</b> 给作者，方便定位修复。附一句你当时点了哪里、什么现象更好。</div>'+
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+        '<button id="ftlgLpCopy" style="padding:8px 14px;border:1px solid #8a6a3a;background:#7a1f1f;color:#fff;border-radius:5px;font-size:14px">复制日志</button>'+
+        '<button id="ftlgLpDl" style="padding:8px 14px;border:1px solid #8a6a3a;background:#fffdf5;border-radius:5px;font-size:14px">下载日志</button>'+
+        '<button id="ftlgLpLater" style="padding:8px 14px;border:1px solid #c9b586;background:transparent;border-radius:5px;font-size:14px">稍后</button>'+
+        '<button id="ftlgLpMute" style="padding:8px 10px;border:none;background:transparent;color:#8a7a5a;border-radius:5px;font-size:12px">30天内不再提醒</button></div>';
+      document.body.appendChild(d);
+      const close=function(){try{d.remove();}catch(e){}};
+      d.querySelector('#ftlgLpCopy').onclick=function(){try{if(window.__V28)window.__V28.copy();}catch(e){}close();};
+      d.querySelector('#ftlgLpDl').onclick=function(){try{if(window.__V28)window.__V28.download();}catch(e){}close();};
+      d.querySelector('#ftlgLpLater').onclick=close;
+      d.querySelector('#ftlgLpMute').onclick=function(){lsSet(LS_MUTE,String(Date.now()+2592000000));close();};
+    }
+    /* 闪退检测: 上次会话心跳未正常清除 + 日志里有报错/卡顿 */
+    const prevAlive=+lsGet(LS_ALIVE)||0;
+    lsSet(LS_ALIVE,String(Date.now()));
+    setInterval(function(){lsSet(LS_ALIVE,String(Date.now()));},5000);
+    window.addEventListener('beforeunload',function(){lsDel(LS_ALIVE);});
+    if(prevAlive&&Date.now()-prevAlive>20000){
+      setTimeout(function(){
+        try{
+          const es=window.__V28?window.__V28.entries():[];
+          const bad=es.some(function(e){return e.k==='err'||e.k==='perf';});
+          if(bad)showPrompt('上次可能闪退了','检测到上次游戏没有正常关闭（可能闪退或被系统回收），且日志里有报错/卡顿记录。');
+        }catch(e){}
+      },4000);
+    }
+    /* 卡顿检测: 单帧>900ms 或 20秒内4次>280ms */
+    let last=performance.now(),slowFrames=[];
+    function loop(now){
+      const dt=now-last;last=now;
+      if(document.visibilityState==='visible'&&now-bootAt>6000&&dt<10000){
+        if(dt>900){
+          try{if(window.__V28)window.__V28.log('perf','严重卡顿约 '+Math.round(dt)+'ms，已提醒上传日志');}catch(e){}
+          showPrompt('检测到明显卡顿','刚才画面停顿了约 '+(dt/1000).toFixed(1)+' 秒。');
+        }else if(dt>280){
+          slowFrames.push(now);
+          slowFrames=slowFrames.filter(function(t){return now-t<20000;});
+          if(slowFrames.length>=4){
+            slowFrames=[];
+            try{if(window.__V28)window.__V28.log('perf','20秒内多次掉帧，已提醒上传日志');}catch(e){}
+            showPrompt('检测到频繁卡顿','最近画面多次掉帧。');
+          }
+        }
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+    /* 报错后主动提醒(每会话至多一次,由 prompted/cooldown 控制) */
+    window.addEventListener('error',function(e){
+      try{
+        const msg=(e&&e.message)||'';
+        if(/LarkWebViewJavaScriptBridge/.test(msg))return;
+        setTimeout(function(){showPrompt('程序发生异常','刚才出现了一个脚本错误：'+String(msg).slice(0,80)+'。');},600);
+      }catch(x){}
+    },true);
+    window.__logPromptStats=function(){return {installed:true,prompted:prompted};};
+  }catch(e){}
+})();
 
 window.__countries=countries;window.__provincesOf=provincesOf;window.__ensureCountries=ensureCountries;
 
@@ -43051,7 +43563,10 @@ window.__V100={
     fogSigCache={ver:ver,val:h};
     return h;
   }
+  let _sigCache='',_sigAt=0;
   function sigOf(){
+    const _now=Date.now();
+    if(_sigCache&&_now-_sigAt<150)return _sigCache;
     let h=2166136261>>>0;
     for(let p=0;p<N;p++){
       h=fnv(h,owner[p]);h=fnv(h,controller[p]);
@@ -43065,7 +43580,7 @@ window.__V100={
     let v69=0;try{v69=(typeof v69On==='function'&&v69On())?1:0;}catch(e){}
     let ro='';try{if(typeof rebelOcc!=='undefined'&&rebelOcc&&rebelOcc.size){const a=[...rebelOcc].sort(function(x,y){return x-y;});for(let i=0;i<a.length;i++)ro+=a[i]+((rebelPlunder&&rebelPlunder.has(a[i]))?'!':'')+',';}}catch(e){}
     let v100='';try{if(window.__V100)v100=window.__V100.sig();}catch(e){}
-    return [w,h,dpr,prefs.labels?1:0,prefs.fog?1:0,v68MapInitial?1:0,v69,selectMode?1:0,player,ov,v100,ro,h,fogSig()].join('|');
+    _sigCache=[w,h,dpr,prefs.labels?1:0,prefs.fog?1:0,v68MapInitial?1:0,v69,selectMode?1:0,player,ov,v100,ro,h,fogSig()].join('|');_sigAt=_now;return _sigCache;
   }
   function renderBase(){
     const bw=cv.width,bh=cv.height;
@@ -43078,7 +43593,7 @@ window.__V100={
     g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,bw,bh);
     g.setTransform(dpr,0,0,dpr,0,0);
     g.fillStyle='#d8ccb3';g.fillRect(0,0,w,h);
-    g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+    g.imageSmoothingEnabled=true;g.imageSmoothingQuality='medium';
     const Wk=W*k;
     const lowMode=k<0.55;
     const x0=tx+Math.floor(-tx/Wk)*Wk;
@@ -43097,7 +43612,7 @@ window.__V100={
         g.restore();
       }
       if(vecOn){try{V69.drawTerrainDetailAt(ox);}catch(e){}}
-      if(v70Relief.complete&&v70Relief.naturalWidth){g.save();g.globalCompositeOperation='multiply';g.drawImage(v70Relief,ox,ty,Wk,H*k);g.restore();}
+      if(k>=0.38&&v70Relief.complete&&v70Relief.naturalWidth){g.save();g.globalCompositeOperation='multiply';g.drawImage(v70Relief,ox,ty,Wk,H*k);g.restore();}
       if(vecOn&&V69.drawRebelOccAt){try{V69.drawRebelOccAt(ox);}catch(e){}}
       if(typeof V69!=='undefined'&&V69){try{V69.drawBordersAt(ox);}catch(e){}}
     }
