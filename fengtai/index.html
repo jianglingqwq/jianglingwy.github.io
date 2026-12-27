@@ -1883,11 +1883,14 @@ function reformBonus(key){let v=0;for(const r of REFORMS)if(reforms.has(r.id)&&r
 function eraInfo(){
   if(year<=1115)return {name:'立国时代',inc:0,mp:.05,mil:0};
   if(year<=1200)return {name:'中兴时代',inc:.05,mp:0,mil:.03};
-  return {name:'扩张时代',inc:.05,mp:0,mil:.06};
+  if(year<=1350)return {name:'扩张时代',inc:.05,mp:0,mil:.06};
+  if(year<=1500)return {name:'火药时代',inc:.06,mp:0,mil:.09};
+  if(year<=1650)return {name:'大航海时代',inc:.09,mp:.02,mil:.10};
+  return {name:'列国争霸时代',inc:.10,mp:.03,mil:.12};
 }
 function bCount(arr){let c=0;for(let p=0;p<N;p++)if(owner[p]===player&&arr[p])c++;return c}
 function tolerance(){return Math.max(0,Math.min(100,45+Math.round(prestige/8)+Math.round(reformBonus('tol')*100)+govBonus('tol')+(typeof v20ToleranceBonus==='function'?v20ToleranceBonus():0)))}
-const techCost=k=>Math.max(40,Math.round((80+tech[k]*50)*(1-.08*Math.min(5,bCount(bU)))*(1-Math.min(.5,natBonus('tech')+polBonus('tech')+reformBonus('tech')+govBonus('tech')))*(govType[player]===4?1.12:1)*v6TechGroupMod()*(v6Embraced[k]?0.92:1)));
+const techCost=k=>Math.max(40,Math.round((80+tech[k]*50)*(1+0.35*Math.max(0,tech[k]-(1+Math.max(0,year-1000)/120)))*(1-.08*Math.min(5,bCount(bU)))*(1-Math.min(.5,natBonus('tech')+polBonus('tech')+reformBonus('tech')+govBonus('tech')))*(govType[player]===4?1.12:1)*v6TechGroupMod()*(v6Embraced[k]?0.92:1)));
 const milMult=()=>(1+.06*(tech.mil-1))*(ideas.shenji?1.15:1)*(1+natBonus('mil'))*(1+polBonus('mil'))*(1+reformBonus('mil'))*(1+eraInfo().mil)*(1+govBonus('mil'))*(1+(typeof v7MissionMod==='function'?v7MissionMod('mil'):0));
 const defMult=()=>(1+.05*(tech.mil-1))*(ideas.baojia?1.25:1)*(1+natBonus('def'))*(1+polBonus('def'))*(1+reformBonus('def'))*(1+govBonus('def'));
 const incMult=()=>(1+.04*(tech.adm-1))*(ideas.keju?1.1:1)*(1+natBonus('inc'))*(1+polBonus('inc'))*(1+reformBonus('inc'))*(1+eraInfo().inc)*(1+govBonus('inc'))*(ideas.xinzheng?1.06:1)*(typeof v7EstateIncMul==='function'?v7EstateIncMul():1)*(1+(typeof v7MissionMod==='function'?v7MissionMod('inc'):0))*(typeof v9DisasterIncomeMul==='function'?v9DisasterIncomeMul():1);
@@ -3248,8 +3251,9 @@ function declareWar(f){
   if(truceLeft(f)>0){toast(`与 ${S[f]} 正处于停战协定（剩 ${truceLeft(f)} 个月）`);return}
   const hasClaim=[...claims].some(c=>owner[c]===f);
   wars.add(f);
-  if(!hasClaim){st.stab=Math.max(-3,st.stab-2);toast(`无理由向 ${S[f]} 宣战，稳定度 -2`)}
-  else toast(`以宣称向 ${S[f]} 宣战`);
+  const cb=(typeof casusBelli==='function')?casusBelli(player,f):null;
+  if(!hasClaim&&(!cb||cb.id==='none')){st.stab=Math.max(-3,st.stab-2);toast(`无理由向 ${S[f]} 宣战，稳定度 -2`)}
+  else toast(`以「${cb?cb.name:'宣称'}」为由向 ${S[f]} 宣战`);
   addRel(player,f,-100); spawnAiArmy(f);
   for(const al of [...allies[f]]){ if(al!==player&&alive[al]&&!isAlly(player,al)&&!wars.has(al)){ wars.add(al); spawnAiArmy(al); toast(`${S[al]} 作为 ${S[f]} 的盟友参战`); } }
   renderModal();refresh();draw();
@@ -37311,6 +37315,9 @@ function monthlyCountry(c){
     td+=dev(p);
   }
   if(c.res.corruption>0)inc*=(1-c.res.corruption/200);
+  if(typeof ideaMod==='function'){inc*=(1+ideaMod(s,'inc'));mpg*=(1+ideaMod(s,'mp'));}
+  if(typeof reformMod==='function'){inc*=(1+reformMod(s,'inc'));mpg*=(1+reformMod(s,'mp'));}
+  if(typeof estateMod==='function'){inc*=(1+estateMod(s,'inc'));mpg*=(1+estateMod(s,'mp'));}
   const ai=aiArmy[s];
   let upk=0;for(const ar of armies)if(ar.owner===s&&ar.size>0)upk+=ar.size/1000*.1+(ar.eng||0)/1000*.2;
   if(typeof fleets!=='undefined')for(const fl of fleets)if(fl.owner===s)upk+=(fl.ships||0)*0.03+(fl.heavy||0)*0.06;
@@ -37319,9 +37326,9 @@ function monthlyCountry(c){
   c.res.treasury+=net;
   const mpCap=Math.max(2000,td*50);
   c.res.manpower=Math.min(mpCap,c.res.manpower+mpg);
-  c.res.adm=Math.min(999,c.res.adm+(c.ruler.adm||3));
-  c.res.dip=Math.min(999,c.res.dip+(c.ruler.dip||3));
-  c.res.mil=Math.min(999,c.res.mil+(c.ruler.mil||3));
+  c.res.adm=Math.min(999,c.res.adm+(c.ruler.adm||3)*(typeof institutionFactor==='function'?institutionFactor(s):1));
+  c.res.dip=Math.min(999,c.res.dip+(c.ruler.dip||3)*(typeof institutionFactor==='function'?institutionFactor(s):1));
+  c.res.mil=Math.min(999,c.res.mil+(c.ruler.mil||3)*(typeof institutionFactor==='function'?institutionFactor(s):1));
   c.ledger.lastMonth={income:inc,upkeep:upk,interest,net,manpowerGain:mpg,totalDev:td};
   // 预算瀑布 ① 储备/利息/还贷/破产
   const reserve=upk*6+50;
@@ -37422,7 +37429,7 @@ function siegeRate(army,prov){
 function corpsOf(s){return armies.filter(a=>a.owner===s&&a.size>0);}
 function _newCorps(s,loc,size){
   const ar={id:nextArmy++,owner:s,size:Math.round(size),
-    cav:Math.round(size*0.2),art:Math.round(size/200),eng:Math.round(size*0.02),merc:0,
+    cav:Math.round(size*0.2),art:((countries[s]&&countries[s].tech.mil>=2)?Math.round(size/200*Math.min(1,(countries[s].tech.mil-1)/3)):0),eng:Math.round(size*0.02),merc:0,
     loc,gen:0,genName:'',trait:'',morale:80,org:85,training:60,rest:false,siege:0};
   ar.name=S[s]+'军团'+ar.id;
   armies.push(ar);return ar;
@@ -37495,12 +37502,13 @@ let _prevProvCount=null,_coalitionWarnYear=-1;
 function opinion(a,b){
   if(a===b)return 200;
   const base=(a===player||b===player)?getRel(a,b):(v6aiRel[a*NS+b]||0);
-  return Math.round(base-threat[a*NS+b]);
+  return Math.round(base-threat[a*NS+b]+(typeof historyMod==='function'?historyMod(a,b):0));
 }
 function opinionBreakdown(a,b){
   const base=(a===player||b===player)?getRel(a,b):(v6aiRel[a*NS+b]||0);
   const parts=[['基础关系',Math.round(base)]];
   if(threat[a*NS+b]>1)parts.push(['扩张威胁',-Math.round(threat[a*NS+b])]);
+  if(typeof historyParts==='function')for(const hp of historyParts(a,b))parts.push(hp);
   if(allies[a]&&allies[a].has(b))parts.push(['同盟',30]);
   if(v6aiVassalOf[b]===a)parts.push(['宗主',50]);
   return {total:opinion(a,b)+(allies[a]&&allies[a].has(b)?30:0),parts};
@@ -37534,9 +37542,9 @@ function diplomacyMonthly(){
     const scared=[..._neighborsOf(player)].filter(nb=>threat[nb*NS+player]>=50&&!isAlly(player,nb)&&!vassals.has(nb));
     if(scared.length>=3&&ae>=60&&_coalitionWarnYear!==year){
       _coalitionWarnYear=year;
-      if(typeof fireEvent==='function')fireEvent({title:'列国震动',seal:'警',context:'外交情报',
+      if(typeof fireEvent==='function')fireEvent({title:'列国震动',seal:'警',context:['外交情报'],
         text:`我国扩张过快，${scared.slice(0,4).map(x=>S[x]).join('、')} 等国深感威胁，正在串联结盟。若侵略扩张继续攀升，包围网恐将成形。`,
-        opts:[{t:'暂缓扩张，修好邻国',desc:'侵略扩张 -10',primary:true,fn:()=>{ae=Math.max(0,ae-10);}},
+        choices:[{t:'暂缓扩张，修好邻国',desc:'侵略扩张 -10',primary:true,fn:()=>{ae=Math.max(0,ae-10);}},
               {t:'兵来将挡',desc:'威望 +5',fn:()=>{prestige+=5;}}]});
     }
     // 受威胁邻国互相结盟防御
@@ -37555,9 +37563,9 @@ function diplomacyMonthly(){
     const ratio=powerScore(player)>0?Math.round(powerScore(atk)/powerScore(player)*100):100;
     const border=_neighborsOf(player).has(atk);
     const dist=cap[atk]>=0&&cap[player]>=0?Math.round(Math.hypot(P[cap[atk]].x-P[cap[player]].x,P[cap[atk]].y-P[cap[player]].y)*2.2):0;
-    if(typeof fireEvent==='function')fireEvent({title:'盟友求援',seal:'盟',context:'外交情报',focus:cap[def],
+    if(typeof fireEvent==='function')fireEvent({title:'盟友求援',seal:'盟',context:['外交情报'],focus:cap[def],
       text:`${S[atk]} 兴兵进犯我盟友 ${S[def]}，${S[def]} 遣使星夜求援，愿以盟约相托。参战则与 ${S[atk]} 结为死敌；婉拒则盟约瓦解，列国将视我国为不可托付之邦。`,
-      opts:[
+      choices:[
         {t:'履行盟约，出兵参战',desc:`向 ${S[atk]} 宣战 · 与 ${S[def]} 关系 +30 · 威望 +3`,primary:true,
          fn:()=>{if(!wars.has(atk)){wars.add(atk);try{spawnAiArmy(atk);spawnAiFleet(atk);}catch(e){}}addOpinion(player,def,30);prestige+=3;toast(`已履行盟约，向 ${S[atk]} 宣战`);}},
         {t:'婉拒求援，保境安民',desc:`与 ${S[def]} 同盟瓦解 · 关系 -50 · 威望 -5`,
@@ -37653,7 +37661,7 @@ function plannerMonthly(){
       const inWar=v6aiWars.some(w=>(w.a===s&&w.b===t)||(w.a===t&&w.b===s));
       const busy=v6aiWars.some(w=>w.a===s||w.b===s);
       if(alive[t]&&!inWar&&!busy&&v6aiWars.length<40&&!wars.has(s)&&!wars.has(t)&&!(v6aiTruce.get(key)>0)
-         &&opinion(s,t)<20&&powerScore(s)>powerScore(t)*1.15){
+         &&opinion(s,t)<20&&powerScore(s)>powerScore(t)*1.15&&(typeof overextension!=='function'||overextension(s)<60)){
         v6aiWars.push({a:s,b:t,months:0,score:0,goal:provincesOf(t).length<=4?'annex':'vassal'});
         addOpinion(s,t,-60);
         v6LogAdd(`${S[s]} 按既定方略向 ${S[t]} 宣战（${plan.reason}）`);
@@ -37680,6 +37688,24 @@ window.__aiPersonality=aiPersonality;window.__powerScore=powerScore;window.__pla
    终点节点(江南/岭南/西欧)全额收取。AI 收入进 CountryState 账本,
    玩家保留原商人收取界面公式(避免双算), 份额口径一致。 */
 let tradeNodeState=[];
+
+/* 贸易节点年代门控: 未发现节点只本地收取, 不向旧大陆导流;
+   到达历史年份或旧大陆国家在此殖民/占地则提前激活 */
+const NODE_ACTIVE_YEAR={'北美东岸':1492,'加勒比':1492,'南美':1500,'大洋洲':1606,'西非':1444,'西伯利亚':1580};
+const nodeActivated=new Set();
+function nodeActive(j){
+  const nm=NODE_DEFS[j].name;
+  const ay=NODE_ACTIVE_YEAR[nm];
+  if(ay==null||year>=ay)return true;
+  if(nodeActivated.has(j))return true;
+  // 旧大陆国家在此节点殖民建成 -> 提前发现
+  for(let p=0;p<N;p++){
+    if(tradeNode[p]===j&&owner[p]>=0&&colonyProg[p]>=100){nodeActivated.add(j);return true;}
+  }
+  return false;
+}
+window.__nodeActive=nodeActive;
+
 function monthlyTrade(){
   const L=NODE_DEFS.length;
   const local=new Float64Array(L),power={};
@@ -37705,11 +37731,13 @@ function monthlyTrade(){
       for(const sk in power){
         const share=power[sk][j]/totPow;
         if(share<=0)continue;
-        income[sk]=(income[sk]||0)+flow[j]*collectRate*share*0.6;
+        const stance=(typeof merchantStance==='function')?merchantStance(+sk,j,power,dn):'collect';
+        const cr=terminal?1:(stance==='collect'?0.7:0.3);
+        income[sk]=(income[sk]||0)+flow[j]*cr*share*0.6;
       }
     }
-    tradeNodeState[j]={name:NODE_DEFS[j].name,local:local[j],flow:flow[j],down:terminal?-1:dn};
-    if(!terminal)flow[dn]+=flow[j]*(1-collectRate)*1.05;
+    tradeNodeState[j]={name:NODE_DEFS[j].name,local:local[j],flow:flow[j],down:terminal?-1:dn,active:nodeActive(j)};
+    if(!terminal&&nodeActive(j))flow[dn]+=flow[j]*(1-collectRate)*1.05;
   }
   for(const sk in income){
     const s=+sk;
@@ -37909,7 +37937,7 @@ window.__lastAttrition=function(){return lastAttrition;};
 function milQuality(s){
   const c=(typeof countries!=='undefined')?countries[s]:null;
   const mil=c&&c.tech?c.tech.mil:(s===player&&typeof tech!=='undefined'?tech.mil:1);
-  return Math.max(0.8,Math.min(1.35,0.85+mil*0.04));
+  return Math.max(0.8,Math.min(1.5,0.85+mil*0.04+(typeof ideaMod==='function'?ideaMod(s,'mil'):0)));
 }
 window.__milQuality=milQuality;
 
@@ -37924,9 +37952,9 @@ window.__setProtectorate=function(small,big){protectorateMap.set(small,big);};
 function _defendJoin(protector,def,atk,kind){
   if(protector===player){
     if(wars.has(atk))return;
-    if(typeof fireEvent==='function')fireEvent({title:kind+'义务',seal:'盟',context:'外交情报',focus:cap[def],
+    if(typeof fireEvent==='function')fireEvent({title:kind+'义务',seal:'盟',context:['外交情报'],focus:cap[def],
       text:`${S[atk]} 进犯受我国${kind}的 ${S[def]}。履行义务则与 ${S[atk]} 开战；食言则威望扫地。`,
-      opts:[{t:'履行义务，出兵参战',desc:`向 ${S[atk]} 宣战 · 威望 +3`,primary:true,
+      choices:[{t:'履行义务，出兵参战',desc:`向 ${S[atk]} 宣战 · 威望 +3`,primary:true,
              fn:()=>{if(!wars.has(atk)){wars.add(atk);try{spawnAiArmy(atk);}catch(e){}}prestige+=3;}},
             {t:'食言自保',desc:'威望 -8 · 保证/保护关系解除',
              fn:()=>{prestige=Math.max(0,prestige-8);guaranteeSet.delete(player+'>'+def);if(protectorateMap.get(def)===player)protectorateMap.delete(def);addOpinion(player,def,-40);}}]});
@@ -37978,9 +38006,9 @@ function diplomacyExtraMonthly(){
       const desire=powerScore(overlord)>0?powerScore(v)/powerScore(overlord)*100:0;
       if(desire<75||Math.random()>0.5)return;
       if(overlord===player){
-        if(typeof fireEvent==='function')fireEvent({title:'附庸求独立',seal:'事',context:'外交情报',focus:cap[v],
+        if(typeof fireEvent==='function')fireEvent({title:'附庸求独立',seal:'事',context:['外交情报'],focus:cap[v],
           text:`附庸 ${S[v]} 国力渐盛，遣使请求解除臣属、恢复独立。允之则失一藩屏；拒之则恐其举兵自立。`,
-          opts:[{t:'允其独立，结为盟友',desc:'失去附庸 · 关系 +40 · 威望 +2',primary:true,
+          choices:[{t:'允其独立，结为盟友',desc:'失去附庸 · 关系 +40 · 威望 +2',primary:true,
                  fn:()=>{vassals.delete(v);if(typeof v6aiVassalOf!=='undefined')v6aiVassalOf[v]=-1;allies[player].add(v);allies[v].add(player);addOpinion(player,v,40);prestige+=2;}},
                 {t:'严词拒绝',desc:'附庸举兵独立战争',
                  fn:()=>{vassals.delete(v);if(typeof v6aiVassalOf!=='undefined')v6aiVassalOf[v]=-1;if(!wars.has(v)){wars.add(v);try{spawnAiArmy(v);}catch(e){}}addOpinion(player,v,-60);}}]});
@@ -38030,6 +38058,841 @@ applySave=function(d){
     }
   }catch(e){console.error('cs load',e);}
   return r;
+};
+
+
+/* ================= 核心 / 过度扩张 / 叛乱 (下一阶段 P0) =================
+   coreOwner[p]=核心所属国; 非核心省份产生过度扩张(OE)与叛乱度;
+   AI 花行政点核心化; 叛乱累积生成叛军, 玩家与 AI 同规则。 */
+const coreOwner=new Int16Array(N).fill(-2);
+const oeOf=new Float64Array(NS);
+const rebelProgress=new Float64Array(NS);
+let _oeInit=false,_oeWarnYear=-1,rebelsSpawned=0;
+function _oeEnsure(){
+  if(_oeInit)return;_oeInit=true;
+  for(let p=0;p<N;p++)coreOwner[p]=owner[p];
+}
+function overextension(s){return oeOf[s]||0;}
+function unrestMonthly(){
+  _oeEnsure();
+  oeOf.fill(0);
+  const unrestByCountry=new Float64Array(NS);
+  for(let p=0;p<N;p++){
+    const ow=owner[p];if(ow<0||!alive[ow])continue;
+    const isCore=(coreOwner[p]===ow)||(ow===player&&core[p]);
+    if(!isCore)oeOf[ow]+=dev(p)*0.6;
+    if(controller[p]!==ow)continue;
+    let u=0;
+    if(!isCore)u+=4;
+    try{if(pCult[p]!==stateCult(ow))u+=3;}catch(e){}
+    try{if(pRel[p]!==stateRel(ow))u+=3;}catch(e){}
+    u+=(auton[p]||0)/25;
+    const c=countries[ow];
+    if(c){u+=(c.res.warExhaustion||0)/5-(c.res.stability||0)*1.5;}
+    if(u>0)unrestByCountry[ow]+=u*dev(p)/10;
+  }
+  for(let s2=0;s2<NS;s2++){
+    if(!alive[s2])continue;
+    const c=countries[s2];if(!c)continue;
+    // AI 核心化: 行政点富余时消化最高发展非核心省
+    if(s2!==player&&c.res.adm>120){
+      let best=-1,bd=0;
+      for(const p of provincesOf(s2))if(coreOwner[p]!==s2&&dev(p)>bd){bd=dev(p);best=p;}
+      if(best>=0){c.res.adm-=Math.max(20,bd*8);coreOwner[best]=s2;auton[best]=Math.max(0,(auton[best]||0)-20);}
+    }
+    // OE 惩罚: 稳定承压
+    if(oeOf[s2]>80&&month%6===0)c.res.stability=Math.max(-3,(c.res.stability||0)-1);
+    // 叛乱累积
+    rebelProgress[s2]+=unrestByCountry[s2]*0.02;
+    if(rebelProgress[s2]>=100){
+      rebelProgress[s2]=0;rebelsSpawned++;
+      // 在叛乱度最高的省份起事
+      let loc=cap[s2],bu=-1;
+      for(const p of provincesOf(s2)){
+        let u=(coreOwner[p]!==s2?4:0)+(auton[p]||0)/25;
+        try{if(pCult[p]!==stateCult(s2))u+=3;}catch(e){}
+        if(u>bu){bu=u;loc=p;}
+      }
+      const size=Math.round(1500+totalDev(s2)*6);
+      rebelArmies.push({id:typeof nextRebel!=='undefined'?nextRebel++:rebelsSpawned,size,loc,months:0,owner:s2,oeRebel:true});
+      if(s2===player){
+        toast(`叛乱爆发：${P[loc].name} 叛军 ${size} 人起事`);
+        if(typeof fireEvent==='function')fireEvent({title:'叛乱爆发',seal:'乱',context:['内政情报'],focus:loc,
+          text:`${P[loc].name} 积怨已久，叛军 ${size} 人揭竿而起。过度扩张 ${Math.round(oeOf[s2])}、非核心省份的怨气正在变成刀兵。派军镇压，或先核心化安抚地方。`,
+          choices:[{t:'派军镇压',desc:'叛军与我军在该省决战',primary:true,fn:()=>{toast('已下令镇压叛军');}},
+                {t:'安抚地方',desc:'国库 -40 · 该省自治 +15 · 叛军散去大半',
+                 fn:()=>{st.treasury-=40;auton[loc]=Math.min(100,(auton[loc]||0)+15);
+                   const rb=rebelArmies[rebelArmies.length-1];if(rb)rb.size=Math.round(rb.size*0.4);}}]});
+      }else v6LogAdd(`${S[s2]} 爆发叛乱（${P[loc].name}）`);
+    }
+  }
+  // 叛军月结: 占据省份损耗国库人力, 12个月后迫使自治上升并散去
+  for(const rb of [...rebelArmies]){
+    if(!rb.oeRebel)continue;
+    rb.months=(rb.months||0)+1;
+    const ow=rb.owner;
+    if(countries[ow]){countries[ow].res.treasury-=3;countries[ow].res.manpower=Math.max(0,countries[ow].res.manpower-200);}
+    if(rb.months>=12){
+      auton[rb.loc]=Math.min(100,(auton[rb.loc]||0)+25);
+      if(ow===player)toast(`${P[rb.loc].name} 叛乱平息，地方自治大增`);
+      rebelArmies.splice(rebelArmies.indexOf(rb),1);
+    }
+  }
+  // 玩家 OE 预警
+  if(player>=0&&oeOf[player]>50&&_oeWarnYear!==year){
+    _oeWarnYear=year;
+    toast(`过度扩张 ${Math.round(oeOf[player])}：非核心省份怨气累积，叛乱风险上升（核心化可消化）`);
+  }
+}
+const _csOrigMonthlyAll9=monthlyAllCountries;
+monthlyAllCountries=function(){const r=_csOrigMonthlyAll9.apply(this,arguments);try{unrestMonthly();}catch(e){console.error('unrestMonthly',e);}return r;};
+window.__oe=overextension;window.__rebelsSpawned=function(){return rebelsSpawned;};
+window.__coreOwner=coreOwner;
+
+
+/* ================= 理念组与国家差异化 (下一阶段 P1) =================
+   9 组理念(行政/外交/军事各3), 每组7级; AI 按性格选组、花点解锁;
+   每国3个特色理念由国名确定性生成。修正进月结/战力/叛乱。 */
+const IDEA_GROUPS=[
+ {id:'admin',name:'行政理念',cat:'adm',eff:{inc:.10}},
+ {id:'humanist',name:'人文理念',cat:'adm',eff:{unrest:-.3,inc:.03}},
+ {id:'economic',name:'经济理念',cat:'adm',eff:{inc:.15}},
+ {id:'diplomatic',name:'外交理念',cat:'dip',eff:{dip:.2}},
+ {id:'trade',name:'贸易理念',cat:'dip',eff:{inc:.08,trade:.2}},
+ {id:'maritime',name:'海洋理念',cat:'dip',eff:{inc:.05,mp:.05}},
+ {id:'offensive',name:'进攻理念',cat:'mil',eff:{mil:.12}},
+ {id:'defensive',name:'防御理念',cat:'mil',eff:{mil:.06,unrest:-.15}},
+ {id:'quantity',name:'数量理念',cat:'mil',eff:{mp:.25,mil:.03}},
+];
+const NAT_TRAITS=[
+ {name:'尚武之风',eff:{mil:.05}},{name:'农耕立国',eff:{inc:.05,mp:.08}},
+ {name:'商贾云集',eff:{inc:.08}},{name:'海贸之利',eff:{inc:.06,trade:.1}},
+ {name:'文治昌明',eff:{unrest:-.2}},{name:'骑射传统',eff:{mil:.07}},
+ {name:'宗族凝聚',eff:{unrest:-.15,mp:.05}},{name:'工匠之国',eff:{inc:.07}},
+ {name:'边疆拓殖',eff:{mp:.1}},{name:'礼乐之邦',eff:{dip:.15,unrest:-.1}},
+];
+const ideaState=new Map(); // s -> {groupId:level}
+function _hashName(nm){let h=0;for(let i=0;i<nm.length;i++)h=(h*31+nm.charCodeAt(i))>>>0;return h;}
+function natTraitsOf(s){
+  const h=_hashName(S[s]||(''+s));
+  return [NAT_TRAITS[h%10],NAT_TRAITS[((h>>>4)%10)],NAT_TRAITS[((h>>>8)%10)]];
+}
+function ideaMod(s,key){
+  let v=0;
+  const st=ideaState.get(s);
+  if(st)for(const g of IDEA_GROUPS){
+    const lv=st[g.id]||0;
+    if(lv&&g.eff[key])v+=g.eff[key]*lv/7;
+  }
+  for(const t of natTraitsOf(s))if(t.eff[key])v+=t.eff[key];
+  return v;
+}
+function ideasMonthly(){
+  for(let s2=0;s2<NS;s2++){
+    if(!alive[s2]||s2===player)continue;
+    const c=countries[s2];if(!c)continue;
+    if(!ideaState.has(s2))ideaState.set(s2,{});
+    const st=ideaState.get(s2);
+    const pers=(typeof aiPersonality==='function')?aiPersonality(s2):{aggression:.5,expansion:.5,trade:.5,caution:.5};
+    // 按性格给理念组打分, 选未满级最高分且点数够的解锁一级
+    let best=null,bs=-1;
+    for(const g of IDEA_GROUPS){
+      if((st[g.id]||0)>=7)continue;
+      let score=0;
+      if(g.id==='offensive')score=pers.aggression*2;
+      else if(g.id==='quantity')score=pers.expansion*1.5;
+      else if(g.id==='trade'||g.id==='maritime')score=pers.trade*2;
+      else if(g.id==='defensive'||g.id==='humanist')score=pers.caution*1.5;
+      else score=.6;
+      score-=Object.keys(st).length*.15; // 已开组越多越不轻易开新组
+      if(score>bs){bs=score;best=g;}
+    }
+    if(best&&c.res[best.cat]>260){
+      c.res[best.cat]-=200;
+      st[best.id]=(st[best.id]||0)+1;
+    }
+  }
+}
+const _csOrigMonthlyAll10=monthlyAllCountries;
+monthlyAllCountries=function(){const r=_csOrigMonthlyAll10.apply(this,arguments);try{ideasMonthly();}catch(e){console.error('ideasMonthly',e);}return r;};
+window.__ideaMod=ideaMod;window.__natTraitsOf=natTraitsOf;
+window.__ideaStats=function(){
+  let countriesWith=0,totalLevels=0;
+  for(const [s2,st] of ideaState){const lv=Object.values(st).reduce((a,b)=>a+b,0);if(lv>0)countriesWith++;totalLevels+=lv;}
+  return {countriesWith,totalLevels};
+};
+
+
+/* ================= 殖民闭环 + 商人选择 (下一阶段 P2) ================= */
+let coloniesCompleted=0;
+const stanceCache=new Map();
+function merchantStance(s,node,power,down){
+  // 下游节点本国份额高 -> 导流把价值送到自己地盘; 否则就地收集
+  if(down==null)return 'collect';
+  let totDown=0;for(const sk in power)totDown+=power[sk][down];
+  const downShare=totDown>0?(power[s]?power[s][down]/totDown:0):0;
+  const pers=(typeof aiPersonality==='function'&&s!==player)?aiPersonality(s):{trade:.5};
+  const stance=(downShare>0.25||pers.trade>0.7)?'steer':'collect';
+  stanceCache.set(s+':'+node,stance);
+  return stance;
+}
+window.__merchantStance=merchantStance;
+function colonyMonthly(){
+  for(let p=0;p<N;p++){
+    if(colonyProg[p]<=0||colonyProg[p]>=100)continue;
+    const ow=owner[p];if(ow<0||!alive[ow]){colonyProg[p]=0;continue;}
+    const c=countries[ow];
+    if(c&&c.res.treasury>20){
+      c.res.treasury-=2;
+      colonyProg[p]=Math.min(100,colonyProg[p]+4+(typeof ideaMod==='function'&&ideaMod(ow,'trade')>0.1?2:0));
+      if(colonyProg[p]>=100){
+        coloniesCompleted++;
+        auton[p]=Math.max(0,(auton[p]||55)-35);
+        coreOwner[p]=ow; // 殖民地建成即核心, 不产生OE/包围网
+        if(ow===player)toast(`殖民地建成：${P[p].name} 已纳入版图`);
+        else v6LogAdd(`${S[ow]} 建成殖民地 ${P[p].name}`);
+      }
+    }
+  }
+  // AI 主动开拓: 贸易型/扩张型国家在国库富余时殖民相邻无主地
+  if(month%3===0){
+    for(let s2=0;s2<NS;s2++){
+      if(s2===player||!alive[s2])continue;
+      const c=countries[s2];if(!c||c.res.treasury<250)continue;
+      let active=0;for(const p of provincesOf(s2))if(colonyProg[p]>0&&colonyProg[p]<100)active++;
+      if(active>=2)continue;
+      const pers=(typeof aiPersonality==='function')?aiPersonality(s2):{trade:.5,expansion:.5};
+      if(pers.trade+pers.expansion<0.9)continue;
+      let cand=-1;
+      for(const p of provincesOf(s2)){
+        for(const nb of (P[p].adj||[])){
+          if(owner[nb]<0&&!P[nb][1]){cand=nb;break;}
+        }
+        if(cand>=0)break;
+      }
+      if(cand>=0){
+        owner[cand]=s2;controller[cand]=s2;auton[cand]=55;
+        try{pRel[cand]=stateRel(s2);pCult[cand]=stateCult(s2);}catch(e){}
+        colonyProg[cand]=1;c.res.treasury-=80;
+        v6LogAdd(`${S[s2]} 开拓殖民地 ${P[cand].name}`);
+      }
+    }
+  }
+}
+const _csOrigMonthlyAll11=monthlyAllCountries;
+monthlyAllCountries=function(){const r=_csOrigMonthlyAll11.apply(this,arguments);try{colonyMonthly();}catch(e){console.error('colonyMonthly',e);}return r;};
+window.__coloniesCompleted=function(){return coloniesCompleted;};
+window.__stanceStats=function(){let c=0,st=0;for(const v of stanceCache.values())v==='collect'?c++:st++;return {collect:c,steer:st};};
+
+
+/* ================= 外交历史修正 (下一阶段 P2) =================
+   每对国家一本账: 背盟/宣战/救援/联姻记账, 每月衰减1%, 进 opinion 与构成拆解 */
+const diploHistory=new Map(); // a*NS+b -> [{label,val}]
+function recordHistory(a,b,label,val){
+  if(a===b||a<0||b<0)return;
+  const k=a*NS+b;
+  if(!diploHistory.has(k))diploHistory.set(k,[]);
+  const arr=diploHistory.get(k);
+  const ex=arr.find(e=>e.label===label);
+  if(ex)ex.val=Math.max(-100,Math.min(100,ex.val+val));
+  else arr.push({label,val});
+}
+window.__recordHistory=recordHistory;
+function historyMod(a,b){
+  const arr=diploHistory.get(a*NS+b);if(!arr)return 0;
+  return arr.reduce((x,e)=>x+e.val,0);
+}
+function historyParts(a,b){
+  const arr=diploHistory.get(a*NS+b);if(!arr)return [];
+  return arr.filter(e=>Math.abs(e.val)>=1).map(e=>[e.label,Math.round(e.val)]);
+}
+const _seenWars=new Set();
+function historyMonthly(){
+  // 衰减
+  for(const [k,arr] of diploHistory){
+    for(const e of arr)e.val*=0.99;
+    const kept=arr.filter(e=>Math.abs(e.val)>=0.5);
+    if(kept.length)diploHistory.set(k,kept);else diploHistory.delete(k);
+  }
+  // 新战争记账
+  const cur=new Set();
+  for(const w of v6aiWars){
+    if(!w)continue;
+    const k=w.a*NS+w.b;cur.add(k);
+    if(!_seenWars.has(k)){
+      const wasAlly=allies[w.a]&&allies[w.a].has(w.b);
+      recordHistory(w.b,w.a,wasAlly?'背盟弃义':'发动战争',wasAlly?-80:-40);
+      recordHistory(w.a,w.b,'宿敌',-20);
+    }
+  }
+  for(const k of [..._seenWars])if(!cur.has(k))_seenWars.delete(k);
+  for(const k of cur)_seenWars.add(k);
+  // 同盟存续记恩义
+  if(month%12===0){
+    for(let a2=0;a2<NS;a2++){
+      if(!alive[a2]||!allies[a2])continue;
+      for(const b2 of allies[a2])if(alive[b2])recordHistory(a2,b2,'同盟之谊',2);
+    }
+  }
+}
+const _csOrigMonthlyAll12=monthlyAllCountries;
+monthlyAllCountries=function(){const r=_csOrigMonthlyAll12.apply(this,arguments);try{historyMonthly();}catch(e){console.error('historyMonthly',e);}return r;};
+window.__historyStats=function(){
+  let pairs=0,entries=0;
+  for(const arr of diploHistory.values()){pairs++;entries+=arr.length;}
+  return {pairs,entries};
+};
+
+
+/* ================= 宗教文化转化 (下一阶段 P2) =================
+   传教/同化是过程: 每月推进, 异教异文化省逐个转化; 文化接受槽位减免惩罚 */
+const convertProg=new Float32Array(N);
+let conversionsDone=0;
+const acceptedCultures=new Map(); // s -> Set(cultId)
+function cultureAccepted(s,cult){
+  if(cult===stateCult(s))return true;
+  const set=acceptedCultures.get(s);
+  return !!(set&&set.has(cult));
+}
+window.__cultureAccepted=cultureAccepted;
+function convertMonthly(){
+  for(let s2=0;s2<NS;s2++){
+    if(!alive[s2])continue;
+    const provs=provincesOf(s2);
+    if(!provs.length)continue;
+    // 文化接受: 占总发展度15%以上的外来文化自动接受(最多2个槽位)
+    if(month%12===0){
+      const byCult={};let tot=0;
+      for(const p of provs){const d=dev(p);tot+=d;byCult[pCult[p]]=(byCult[pCult[p]]||0)+d;}
+      const main=stateCult(s2);
+      const acc=Object.keys(byCult).map(Number)
+        .filter(cu=>cu!==main&&byCult[cu]/tot>0.15)
+        .sort((a,b)=>byCult[b]-byCult[a]).slice(0,2);
+      acceptedCultures.set(s2,new Set(acc));
+    }
+    if(s2===player)continue;
+    const c=countries[s2];if(!c)continue;
+    // AI 传教: 选发展度最高的异教核心省推进
+    const sRel=stateRel(s2);
+    let target=-1,bd=-1;
+    for(const p of provs){
+      if(pRel[p]!==sRel&&coreOwner[p]===s2&&dev(p)>bd){bd=dev(p);target=p;}
+    }
+    if(target>=0&&c.res.treasury>30){
+      c.res.treasury-=3;
+      convertProg[target]+=6+(typeof ideaMod==='function'&&ideaMod(s2,'unrest')<-0.1?3:0);
+      if(convertProg[target]>=100){
+        convertProg[target]=0;pRel[target]=sRel;conversionsDone++;
+      }
+    }
+    // AI 同化: 未被接受的异文化省缓慢同化
+    if(month%3===0&&c.res.dip>150){
+      const sCult=stateCult(s2);
+      for(const p of provs){
+        if(pCult[p]!==sCult&&!cultureAccepted(s2,pCult[p])&&coreOwner[p]===s2){
+          c.res.dip-=35;pCult[p]=sCult;conversionsDone++;break;
+        }
+      }
+    }
+  }
+}
+const _csOrigMonthlyAll13=monthlyAllCountries;
+monthlyAllCountries=function(){const r=_csOrigMonthlyAll13.apply(this,arguments);try{convertMonthly();}catch(e){console.error('convertMonthly',e);}return r;};
+window.__conversionsDone=function(){return conversionsDone;};
+
+
+/* ================= 灾难危机系统 (下一阶段 P3) =================
+   全国家危机计量: 瘟疫/饥荒/财政崩溃/继承危机, 条件累积, 爆发有持续效果 */
+const crisisState=new Map(); // s -> {kind,monthsLeft}
+const crisisMeter=new Map();
+let crisesTriggered=0;
+function crisisMonthly(){
+  for(let s2=0;s2<NS;s2++){
+    if(!alive[s2])continue;
+    const c=countries[s2];if(!c)continue;
+    const provs=provincesOf(s2);
+    if(provs.length<3)continue;
+    // 进行中危机效果
+    const act=crisisState.get(s2);
+    if(act){
+      if(act.kind==='plague'){c.res.manpower=Math.max(0,c.res.manpower*0.97);c.res.treasury-=provs.length*0.3;}
+      else if(act.kind==='famine'){c.res.treasury-=provs.length*0.5;c.res.stability=Math.max(-3,c.res.stability-0.05);}
+      else if(act.kind==='fiscal'){c.res.inflation=Math.min(50,(c.res.inflation||0)+0.4);c.res.corruption=Math.min(50,(c.res.corruption||0)+0.3);}
+      else if(act.kind==='succession'){c.res.stability=Math.max(-3,c.res.stability-0.08);c.res.legitimacy=Math.max(0,(c.res.legitimacy||50)-1);}
+      act.monthsLeft--;
+      if(act.monthsLeft<=0){
+        crisisState.delete(s2);
+        if(s2===player)toast('危机平息，朝野稍安');
+        else v6LogAdd(`${S[s2]} 渡过${act.name}`);
+      }
+      continue;
+    }
+    // 计量累积
+    let m=crisisMeter.get(s2)||0;
+    const oe=(typeof overextensionOf==='function')?overextensionOf(s2):0;
+    if(c.res.loans>=5)m+=2;                       // 财政
+    if(c.res.warExhaustion>8)m+=1.5;              // 厌战
+    if(oe>80)m+=1.5;                              // 过度扩张
+    if(c.res.stability<=-2)m+=2;                  // 失序
+    if(provs.length>60)m+=0.5;                    // 大帝国治理
+    m=Math.max(0,m-0.4);                          // 自然消退
+    crisisMeter.set(s2,m);
+    if(m>=60){
+      crisisMeter.set(s2,0);
+      const kinds=[
+        {kind:'plague',name:'瘟疫',w:provs.length>40?3:1},
+        {kind:'famine',name:'饥荒',w:c.res.warExhaustion>8?3:1},
+        {kind:'fiscal',name:'财政崩溃',w:c.res.loans>=5?4:1},
+        {kind:'succession',name:'继承危机',w:c.res.stability<=-2?3:1},
+      ];
+      let tot=0;for(const k of kinds)tot+=k.w;
+      let roll=Math.random()*tot,pick=kinds[0];
+      for(const k of kinds){roll-=k.w;if(roll<=0){pick=k;break;}}
+      crisisState.set(s2,{kind:pick.kind,name:pick.name,monthsLeft:18+Math.floor(Math.random()*18)});
+      crisesTriggered++;
+      if(s2===player&&typeof fireEvent==='function'){
+        fireEvent({
+          title:'危机爆发：'+pick.name,stamp:'危',
+          text:`${pick.name}席卷全国，朝野震动。此患不除，国本动摇。`,
+          context:['危机持续约两至三年','人力/国库/稳定持续受损'],
+          choices:[
+            {t:'全力赈灾平乱',desc:'国库-150，危机缩短一半',primary:true,fn:()=>{st.treasury-=150;const a=crisisState.get(player);if(a)a.monthsLeft=Math.ceil(a.monthsLeft/2);}},
+            {t:'听天由命',desc:'不花钱，硬扛到底',fn:()=>{}},
+          ]
+        });
+      }else v6LogAdd(`${S[s2]} 爆发${pick.name}`);
+    }
+  }
+}
+const _csOrigMonthlyAll14=monthlyAllCountries;
+monthlyAllCountries=function(){const r=_csOrigMonthlyAll14.apply(this,arguments);try{crisisMonthly();}catch(e){console.error('crisisMonthly',e);}return r;};
+window.__crisesTriggered=function(){return crisesTriggered;};
+window.__activeCrises=function(){return crisisState.size;};
+
+
+/* ================= 任务树雏形 (下一阶段 P1) =================
+   通用三线(扩张/内政/贸易)各5阶, 全国家同规则, 完成发奖, 玩家弹事件 */
+const MISSION_LINES=[
+ {id:'expand',name:'开疆拓土',tiers:[
+   {need:10,label:'拥有10省',reward:{prestige:3}},
+   {need:25,label:'拥有25省',reward:{prestige:5,adm:50}},
+   {need:50,label:'拥有50省',reward:{prestige:8,mil:80}},
+   {need:100,label:'拥有100省',reward:{prestige:12,legitimacy:10}},
+   {need:200,label:'拥有200省',reward:{prestige:20,legitimacy:15}},
+ ],measure:s2=>provincesOf(s2).length},
+ {id:'govern',name:'治国安邦',tiers:[
+   {need:200,label:'总发展度200',reward:{adm:50}},
+   {need:500,label:'总发展度500',reward:{adm:80,stability:1}},
+   {need:1000,label:'总发展度1000',reward:{adm:120,prestige:5}},
+   {need:2000,label:'总发展度2000',reward:{adm:180,stability:1}},
+   {need:4000,label:'总发展度4000',reward:{adm:250,prestige:10}},
+ ],measure:s2=>provincesOf(s2).reduce((a,p)=>a+dev(p),0)},
+ {id:'trade',name:'通商天下',tiers:[
+   {need:300,label:'国库300',reward:{dip:50}},
+   {need:800,label:'国库800',reward:{dip:80,prestige:3}},
+   {need:1500,label:'国库1500',reward:{dip:120}},
+   {need:3000,label:'国库3000',reward:{dip:180,prestige:5}},
+   {need:6000,label:'国库6000',reward:{dip:250,prestige:10}},
+ ],measure:s2=>countries[s2]?countries[s2].res.treasury:0},
+];
+const missionDone=new Map(); // s -> {lineId:tier}
+let missionsCompleted=0;
+function missionMonthly(){
+  if(month%6!==0)return;
+  for(let s2=0;s2<NS;s2++){
+    if(!alive[s2])continue;
+    const c=countries[s2];if(!c)continue;
+    if(!missionDone.has(s2))missionDone.set(s2,{});
+    const done=missionDone.get(s2);
+    for(const line of MISSION_LINES){
+      const tier=done[line.id]||0;
+      if(tier>=line.tiers.length)continue;
+      const t=line.tiers[tier];
+      if(line.measure(s2)>=t.need){
+        done[line.id]=tier+1;
+        missionsCompleted++;
+        for(const k in t.reward){
+          if(k==='stability')c.res.stability=Math.min(3,c.res.stability+t.reward[k]);
+          else if(k==='prestige')c.res.prestige=Math.min(100,(c.res.prestige||0)+t.reward[k]);
+          else if(k==='legitimacy')c.res.legitimacy=Math.min(100,(c.res.legitimacy||50)+t.reward[k]);
+          else c.res[k]=Math.min(999,(c.res[k]||0)+t.reward[k]);
+        }
+        if(s2===player&&typeof fireEvent==='function'){
+          fireEvent({
+            title:'任务完成：'+line.name,stamp:'成',
+            text:`「${t.label}」已达成，朝野称颂。`,
+            context:[line.name+' 第'+(tier+1)+'阶','奖励已发放'],
+            choices:[{t:'善',desc:'继续进取',primary:true,fn:()=>{}}]
+          });
+        }else if(s2!==player)v6LogAdd(`${S[s2]} 完成任务「${line.name}·${t.label}」`);
+      }
+    }
+  }
+}
+const _csOrigMonthlyAll15=monthlyAllCountries;
+monthlyAllCountries=function(){const r=_csOrigMonthlyAll15.apply(this,arguments);try{missionMonthly();}catch(e){console.error('missionMonthly',e);}return r;};
+window.__missionsCompleted=function(){return missionsCompleted;};
+window.__missionState=function(s2){return missionDone.get(s2)||{};};
+
+
+/* ================= 思潮传播 (下一阶段 P3) =================
+   思潮在历史年份于发源地诞生, 沿省份邻接传播; 未拥抱国家三点增长受罚 */
+const INSTITUTIONS=[
+ {id:'printing',name:'印刷术',year:1040,origin:'开封'},
+ {id:'gunpowder',name:'火药武器',year:1200,origin:'开封'},
+ {id:'renaissance',name:'文艺复兴',year:1450,origin:'佛罗伦萨'},
+ {id:'colonialism',name:'殖民主义',year:1500,origin:'里斯本'},
+ {id:'reformation',name:'宗教改革',year:1517,origin:'维滕贝格'},
+ {id:'globaltrade',name:'全球贸易',year:1600,origin:'阿姆斯特丹'},
+ {id:'manufactories',name:'手工工场',year:1650,origin:'伦敦'},
+];
+const instSpread=INSTITUTIONS.map(()=>new Uint8Array(N));
+const instEmbraced=new Map(); // s -> Set(id)
+let institutionsSpawned=0;
+function institutionFactor(s2){
+  let missing=0;
+  const emb=instEmbraced.get(s2);
+  for(const inst of INSTITUTIONS){
+    if(year>=inst.year&&!(emb&&emb.has(inst.id)))missing++;
+  }
+  return Math.max(0.5,1-missing*0.12);
+}
+window.__institutionFactor=institutionFactor;
+function institutionMonthly(){
+  INSTITUTIONS.forEach((inst,idx)=>{
+    if(year<inst.year)return;
+    const spread=instSpread[idx];
+    // 诞生: 发源省点亮(找不到则首都最高发展省)
+    if(!spread.some(v=>v)){
+      let p0=-1;
+      for(let p=0;p<N;p++)if(P[p]&&P[p][0]===inst.origin){p0=p;break;}
+      if(p0<0){let bd=-1;for(let p=0;p<N;p++)if(owner[p]>=0&&dev(p)>bd){bd=dev(p);p0=p;}}
+      if(p0>=0){spread[p0]=1;institutionsSpawned++;v6LogAdd(`思潮「${inst.name}」诞生于 ${P[p0][0]}`);}
+    }
+    // 传播: 已点亮省份向邻省扩散(发展度高更快)
+    const newly=[];
+    for(let p=0;p<N;p++){
+      if(!spread[p])continue;
+      for(const nb of (P[p].adj||P[p][8]||[])){
+        if(!spread[nb]&&owner[nb]>=0&&Math.random()<0.08+dev(nb)*0.004)newly.push(nb);
+      }
+    }
+    for(const p of newly)spread[p]=1;
+  });
+  // 拥抱: 本国过半发展度省份已传播 -> 自动拥抱(AI), 玩家提示
+  if(month%6===0){
+    for(let s2=0;s2<NS;s2++){
+      if(!alive[s2])continue;
+      const provs=provincesOf(s2);if(!provs.length)continue;
+      if(!instEmbraced.has(s2))instEmbraced.set(s2,new Set());
+      const emb=instEmbraced.get(s2);
+      INSTITUTIONS.forEach((inst,idx)=>{
+        if(year<inst.year||emb.has(inst.id))return;
+        let tot=0,lit=0;
+        for(const p of provs){const d=dev(p);tot+=d;if(instSpread[idx][p])lit+=d;}
+        if(tot>0&&lit/tot>0.5){
+          emb.add(inst.id);
+          if(s2===player)toast(`已拥抱思潮「${inst.name}」，科技惩罚解除`);
+          else v6LogAdd(`${S[s2]} 拥抱思潮「${inst.name}」`);
+        }
+      });
+    }
+  }
+}
+const _csOrigMonthlyAll16=monthlyAllCountries;
+monthlyAllCountries=function(){const r=_csOrigMonthlyAll16.apply(this,arguments);try{institutionMonthly();}catch(e){console.error('institutionMonthly',e);}return r;};
+window.__institutionStats=function(){
+  let embraced=0;for(const set of instEmbraced.values())embraced+=set.size;
+  const lit=instSpread.map(a=>a.reduce((x,v)=>x+v,0));
+  return {spawned:institutionsSpawned,embraced,lit};
+};
+
+
+/* ================= 阶层内政 (下一阶段 P1) =================
+   全国家三阶层(贵族/商贾/僧侣)忠诚影响力, 修正进月结, 低忠诚喂危机与叛乱 */
+const aiEstates=new Map();
+function estatesOf(s2){
+  if(s2===player)return estates;
+  if(!aiEstates.has(s2)){
+    const h=_hashName(S[s2]||(''+s2));
+    aiEstates.set(s2,{
+      nobles:{loy:45+h%20,inf:25+(h>>3)%20},
+      merchants:{loy:45+(h>>5)%20,inf:15+(h>>7)%20},
+      clergy:{loy:45+(h>>9)%20,inf:15+(h>>11)%20},
+    });
+  }
+  return aiEstates.get(s2);
+}
+window.__estatesOf=estatesOf;
+function estateMod(s2,key){
+  const e=estatesOf(s2);if(!e)return 0;
+  if(key==='inc')return (e.merchants.loy-50)/500+(e.nobles.loy-50)/1000;
+  if(key==='mp')return (e.nobles.loy-50)/400;
+  if(key==='unrest')return Math.max(0,40-Math.min(e.nobles.loy,e.merchants.loy,e.clergy.loy))/40;
+  return 0;
+}
+window.__estateMod=estateMod;
+let estateCrises=0;
+function estateMonthly(){
+  for(let s2=0;s2<NS;s2++){
+    if(!alive[s2]||s2===player)continue;
+    const c=countries[s2];if(!c)continue;
+    const e=estatesOf(s2);
+    // 忠诚漂移: 战争伤贵族, 贷款伤商贾, 异教省多伤僧侣, 稳定高则回升
+    const atWar=v6aiWars.some(w=>w&&(w.a===s2||w.b===s2));
+    e.nobles.loy+=(atWar?-0.4:0.15)+(c.res.stability>0?0.1:-0.1);
+    e.merchants.loy+=(c.res.loans>=3?-0.4:0.15);
+    const provs=provincesOf(s2);
+    let yiJiao=0;const sRel=stateRel(s2);
+    for(const p of provs)if(pRel[p]!==sRel)yiJiao++;
+    e.clergy.loy+=(provs.length&&yiJiao/provs.length>0.3?-0.4:0.15);
+    for(const k of ['nobles','merchants','clergy']){
+      e[k].loy=Math.max(0,Math.min(100,e[k].loy));
+      // 影响力向忠诚靠拢
+      e[k].inf+=(e[k].loy-e[k].inf)*0.01;
+    }
+    // AI 授予特权安抚最低忠诚阶层
+    if(month%12===0){
+      const worst=['nobles','merchants','clergy'].sort((a,b)=>e[a].loy-e[b].loy)[0];
+      if(e[worst].loy<35&&c.res.treasury>100){
+        c.res.treasury-=60;e[worst].loy+=18;e[worst].inf+=5;
+      }
+    }
+    // 阶层叛乱: 忠诚崩盘且影响力高
+    for(const k of ['nobles','merchants','clergy']){
+      if(e[k].loy<15&&e[k].inf>35&&Math.random()<0.05){
+        e[k].loy=40;estateCrises++;
+        c.res.stability=Math.max(-3,c.res.stability-1);
+        c.res.treasury-=100;
+        v6LogAdd(`${S[s2]} ${k==='nobles'?'贵族':k==='merchants'?'商贾':'僧侣'}阶层作乱`);
+      }
+    }
+  }
+}
+const _csOrigMonthlyAll17=monthlyAllCountries;
+monthlyAllCountries=function(){const r=_csOrigMonthlyAll17.apply(this,arguments);try{estateMonthly();}catch(e){console.error('estateMonthly',e);}return r;};
+window.__estateStats=function(){
+  let n=0,lowLoy=0;
+  for(const e of aiEstates.values()){n++;if(Math.min(e.nobles.loy,e.merchants.loy,e.clergy.loy)<35)lowLoy++;}
+  return {countries:n,lowLoy,crises:estateCrises};
+};
+
+
+/* ================= 战争目标与议和条款 (第二轮评估 P0) =================
+   CB宣战理由 + 战争目标 + 多条款议和(赔款/断盟/释放附庸/强迫附庸), 全国家同规则 */
+function casusBelli(a,b){
+  // 收复核心
+  for(const p of provincesOf(b))if(coreOwner[p]===a)return {id:'reconquest',name:'收复故土',aeMul:0.5};
+  if(a===player&&[...claims].some(c=>owner[c]===b))return {id:'claim',name:'宣称领土',aeMul:0.75};
+  if(stateRel(a)!==stateRel(b))return {id:'holy',name:'宗教战争',aeMul:0.8};
+  // 贸易竞争: 同节点份额接近
+  return {id:'none',name:'无理由',aeMul:1.5};
+}
+window.__casusBelli=casusBelli;
+const warGoals=new Map(); // a*NS+b -> {cb,goal}
+const _trackedWars=new Map();
+let peaceTermsApplied=0;
+function warGoalMonthly(){
+  const cur=new Map();
+  for(const w of v6aiWars){
+    if(!w)continue;
+    const k=w.a*NS+w.b;cur.set(k,w);
+    if(!_trackedWars.has(k)){
+      const cb=casusBelli(w.a,w.b);
+      const goal=w.goal||(provincesOf(w.b).length<=4?'annex':'conquest');
+      warGoals.set(k,{cb:cb.id,cbName:cb.name,goal});
+      if(cb.id==='none'&&countries[w.a])countries[w.a].res.stability=Math.max(-3,countries[w.a].res.stability-1);
+      v6LogAdd(`${S[w.a]} 以「${cb.name}」为由进攻 ${S[w.b]}`);
+    }
+  }
+  // 战争结束 -> 按占领份额结算多条款
+  for(const [k,w] of _trackedWars){
+    if(cur.has(k))continue;
+    const a=w.a,b=w.b;
+    if(!alive[a]||!alive[b])continue;
+    let totB=0,occB=0,totA=0,occA=0;
+    for(const p of provincesOf(b)){totB+=dev(p);if(controller[p]===a)occB+=dev(p);}
+    for(const p of provincesOf(a)){totA+=dev(p);if(controller[p]===b)occA+=dev(p);}
+    const scoreA=totB?occB/totB:0,scoreB=totA?occA/totA:0;
+    const winner=scoreA>scoreB?a:(scoreB>scoreA?b:-1);
+    const loser=winner===a?b:a;
+    const margin=Math.abs(scoreA-scoreB);
+    if(winner<0||margin<0.03)continue;
+    const terms=[];
+    const wc=countries[winner],lc=countries[loser];
+    // 赔款
+    if(lc&&wc&&lc.res.treasury>50){
+      const amt=Math.min(lc.res.treasury*0.5,100+margin*400);
+      lc.res.treasury-=amt;wc.res.treasury+=amt;terms.push('赔款'+Math.round(amt));
+    }
+    // 断盟: 败方与胜方盟友的同盟解除
+    if(allies[loser]){
+      for(const al of [...allies[loser]]){
+        if(allies[winner]&&allies[winner].has(al)){
+          allies[loser].delete(al);if(allies[al])allies[al].delete(loser);
+          terms.push('与'+S[al]+'断盟');
+        }
+      }
+    }
+    // 释放附庸
+    if(margin>0.4){
+      for(let s2=0;s2<NS;s2++){
+        if(v6aiVassalOf[s2]===loser&&alive[s2]){
+          v6aiVassalOf[s2]=-1;terms.push('释放'+S[s2]);
+          if(typeof recordHistory==='function')recordHistory(s2,winner,'解放之恩',40);
+        }
+      }
+    }
+    // 强迫附庸: 小国大败
+    if(margin>0.6&&provincesOf(loser).length<=5&&v6aiVassalOf[loser]<0){
+      v6aiVassalOf[loser]=winner;terms.push('强迫附庸');
+    }
+    if(terms.length){
+      peaceTermsApplied++;
+      v6LogAdd(`${S[winner]} 与 ${S[loser]} 议和：${terms.join('、')}`);
+      if(typeof recordHistory==='function')recordHistory(loser,winner,'城下之盟',-30);
+    }
+  }
+  // 战时强制议和: 占领过半且打满一年, 胜方按条款结算并停战
+  for(const w of [...v6aiWars]){
+    if(!w||(w.months||0)<12)continue;
+    let totB=0,occB=0;
+    for(const p of provincesOf(w.b)){totB+=dev(p);if(controller[p]===w.a)occB+=dev(p);}
+    if(totB&&occB/totB>0.35&&alive[w.a]&&alive[w.b]){
+      const ix=v6aiWars.indexOf(w);if(ix>=0)v6aiWars.splice(ix,1);
+      cur.delete(w.a*NS+w.b);
+      const winner=w.a,loser=w.b,margin=occB/totB;
+      const terms=[];const wc=countries[winner],lc=countries[loser];
+      if(lc&&wc&&lc.res.treasury>50){const amt=Math.min(lc.res.treasury*0.5,100+margin*400);lc.res.treasury-=amt;wc.res.treasury+=amt;terms.push('赔款'+Math.round(amt));}
+      if(allies[loser])for(const al of [...allies[loser]]){if(allies[winner]&&allies[winner].has(al)){allies[loser].delete(al);if(allies[al])allies[al].delete(loser);terms.push('与'+S[al]+'断盟');}}
+      if(margin>0.6&&provincesOf(loser).length<=5&&v6aiVassalOf[loser]<0){v6aiVassalOf[loser]=winner;terms.push('强迫附庸');}
+      if(terms.length){peaceTermsApplied++;v6LogAdd(`${S[winner]} 与 ${S[loser]} 议和：${terms.join('、')}`);if(typeof recordHistory==='function')recordHistory(loser,winner,'城下之盟',-30);}
+    }
+  }
+  _trackedWars.clear();
+  for(const [k,w] of cur)_trackedWars.set(k,w);
+}
+const _csOrigMonthlyAll18=monthlyAllCountries;
+monthlyAllCountries=function(){const r=_csOrigMonthlyAll18.apply(this,arguments);try{warGoalMonthly();}catch(e){console.error('warGoalMonthly',e);}return r;};
+window.__peaceTermsApplied=function(){return peaceTermsApplied;};
+window.__warGoalStats=function(){return {active:warGoals.size,terms:peaceTermsApplied};};
+
+
+/* ================= 海军海权 (第二轮评估) =================
+   AI沿海国建舰队; 战时封锁削收入贸易; 海战; 私掠窃取贸易 */
+const aiFleet=new Float64Array(NS); // 舰船数
+let navalBattles=0,blockadeMonths=0;
+function coastalDev(s){let d=0;for(const p of provincesOf(s))if(coastal[p])d+=dev(p);return d;}
+function seaPowerOf(s){
+  if(s===player)return (typeof seaPower==='function')?seaPower():0;
+  return aiFleet[s]*(1+((countries[s]&&countries[s].tech.dip)||0)*0.1);
+}
+window.__seaPowerOf=seaPowerOf;
+function navalMonthly(){
+  for(let s2=0;s2<NS;s2++){
+    if(!alive[s2]||s2===player)continue;
+    const cd=coastalDev(s2);if(cd<=0){aiFleet[s2]=0;continue;}
+    const c=countries[s2];if(!c)continue;
+    const pers=typeof aiPersonality==='function'?aiPersonality(s2):{trade:0.5};
+    const target=Math.min(60,cd*0.06*(0.6+pers.trade));
+    // 建造/维护
+    if(aiFleet[s2]<target&&c.res.treasury>150){aiFleet[s2]+=Math.min(2,target-aiFleet[s2]);c.res.treasury-=12;}
+    const upkeep=aiFleet[s2]*0.15;
+    if(c.res.treasury>upkeep)c.res.treasury-=upkeep;
+    else aiFleet[s2]*=0.95; // 养不起裁撤
+  }
+  // 战时封锁与海战
+  for(const w of v6aiWars){
+    if(!w)continue;
+    const pa=seaPowerOf(w.a),pb=seaPowerOf(w.b);
+    if(pa>3&&pb>3&&Math.random()<0.25){
+      navalBattles++;
+      const winA=pa*(0.7+Math.random()*0.6)>pb*(0.7+Math.random()*0.6);
+      const loser=winA?w.b:w.a,winner=winA?w.a:w.b;
+      if(loser!==player)aiFleet[loser]*=0.6;
+      if(winner!==player)aiFleet[winner]*=0.9;
+      v6LogAdd(`${S[winner]} 舰队在海战中击败 ${S[loser]}`);
+    }
+    // 强势方封锁弱势方港口: 削贸易与税收
+    const strong=pa>pb*1.5?w.a:(pb>pa*1.5?w.b:-1);
+    if(strong>=0){
+      const weak=strong===w.a?w.b:w.a;
+      if(coastalDev(weak)>0&&countries[weak]){
+        blockadeMonths++;
+        const loss=Math.min(countries[weak].res.treasury,2+coastalDev(weak)*0.02);
+        countries[weak].res.treasury-=loss;
+        if(countries[strong])countries[strong].res.treasury+=loss*0.4; // 私掠分赃
+      }
+    }
+  }
+}
+const _csOrigMonthlyAll19=monthlyAllCountries;
+monthlyAllCountries=function(){const r=_csOrigMonthlyAll19.apply(this,arguments);try{navalMonthly();}catch(e){console.error('navalMonthly',e);}return r;};
+window.__navalStats=function(){
+  let fleets=0,ships2=0;
+  for(let s2=0;s2<NS;s2++)if(aiFleet[s2]>1){fleets++;ships2+=aiFleet[s2];}
+  return {fleets,ships:Math.round(ships2),battles:navalBattles,blockade:blockadeMonths};
+};
+
+
+/* ================= 政府改革与政体分化 (第二轮评估) =================
+   改革进度积累 -> 层级抉择(集权/分权/军政/商政/教政) -> 修正进月结; 政府等级晋升 */
+const REFORM_TIERS=[
+ [{id:'central',name:'中央集权',inc:0.05,mp:0},{id:'feudal',name:'封建分权',inc:0,mp:0.1}],
+ [{id:'bureau',name:'官僚体制',inc:0.05,mp:0},{id:'military',name:'军政合一',inc:0,mp:0.1}],
+ [{id:'merchant',name:'商贾参政',inc:0.08,mp:-0.05},{id:'theocracy',name:'政教合一',inc:0.02,mp:0.05}],
+ [{id:'absolutism',name:'君主专制',inc:0.06,mp:0.06},{id:'parliament',name:'议会制衡',inc:0.04,mp:0}]
+];
+const govReform=new Array(NS).fill(null);
+let reformsDone=0;
+function reformState(s2){
+  if(!govReform[s2])govReform[s2]={progress:0,tier:0,choices:[],rank:1};
+  return govReform[s2];
+}
+function reformMod(s2,key){
+  const r=govReform[s2];if(!r)return 0;
+  let v=0;for(const ch of r.choices)v+=ch[key]||0;
+  return v+(r.rank-1)*0.03;
+}
+window.__reformMod=reformMod;
+function reformMonthly(){
+  for(let s2=0;s2<NS;s2++){
+    if(!alive[s2])continue;
+    const c=countries[s2];if(!c)continue;
+    const r=reformState(s2);
+    const stab=s2===player?st.stab:c.res.stability;
+    r.progress+=Math.max(0,1.2+stab*0.3);
+    // 政府等级: 发展度门槛 公国->王国->帝国
+    let td=0;for(const p of provincesOf(s2))td+=dev(p);
+    const newRank=td>800?3:(td>300?2:1);
+    if(newRank>r.rank){r.rank=newRank;v6LogAdd(`${S[s2]} 晋升为${newRank===3?'帝国':'王国'}`);if(s2===player)toast('我国晋升为'+(newRank===3?'帝国':'王国'));}
+    if(r.tier<REFORM_TIERS.length&&r.progress>=100){
+      r.progress-=100;
+      const opts=REFORM_TIERS[r.tier];
+      const pers=typeof aiPersonality==='function'?aiPersonality(s2):{trade:0.5,aggression:0.5};
+      let pick=opts[0];
+      if(s2!==player){
+        if(r.tier===0)pick=pers.aggression>0.6?opts[1]:opts[0];
+        else if(r.tier===1)pick=pers.aggression>0.6?opts[1]:opts[0];
+        else if(r.tier===2)pick=pers.trade>0.6?opts[0]:opts[1];
+        else pick=pers.trade>0.6?opts[1]:opts[0];
+      }
+      r.choices.push(pick);r.tier++;reformsDone++;
+      v6LogAdd(`${S[s2]} 推行改革「${pick.name}」`);
+      if(s2===player&&typeof fireEvent==='function'){
+        fireEvent({title:'政府改革',stamp:'革',text:'改革进度已满，朝野议定新制。',context:['第'+r.tier+'层改革'],
+          choices:opts.map(o=>({t:o.name,desc:'收入'+(o.inc>=0?'+':'')+Math.round(o.inc*100)+'% 人力'+(o.mp>=0?'+':'')+Math.round(o.mp*100)+'%',
+            fn:function(){r.choices[r.choices.length-1]=o;}}))});
+      }
+    }
+  }
+}
+const _csOrigMonthlyAll20=monthlyAllCountries;
+monthlyAllCountries=function(){const r=_csOrigMonthlyAll20.apply(this,arguments);try{reformMonthly();}catch(e){console.error('reformMonthly',e);}return r;};
+window.__reformStats=function(){
+  let tiers=0,ranks=[0,0,0,0];
+  for(let s2=0;s2<NS;s2++)if(alive[s2]&&govReform[s2]){tiers+=govReform[s2].tier;ranks[govReform[s2].rank]++;}
+  return {done:reformsDone,tiers,ranks};
 };
 
 window.__countries=countries;window.__provincesOf=provincesOf;window.__ensureCountries=ensureCountries;
